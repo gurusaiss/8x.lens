@@ -1,0 +1,84 @@
+{
+  "workspaces": {
+    "test_ws_1796999046189": {
+      "checksUsed": 1,
+      "plan": "team",
+      "limit": 50,
+      "upgradedAt": "2026-12-11T14:24:06.198Z"
+    },
+    "test_ws_1796999511576": {
+      "checksUsed": 1,
+      "plan": "team",
+      "limit": 50,
+      "upgradedAt": "2026-12-11T14:31:51.589Z"
+    },
+    "test_ws_1796999613833": {
+      "checksUsed": 1,
+      "plan": "team",
+      "limit": 50,
+      "upgradedAt": "2026-12-11T14:33:33.852Z"
+    },
+    "test_ws_1797229684180": {
+      "checksUsed": 1,
+      "plan": "team",
+      "limit": 50,
+      "upgradedAt": "2026-12-14T06:28:04.186Z"
+    },
+    "test_ws_1797230146248": {
+      "checksUsed": 1,
+      "plan": "team",
+      "limit": 50,
+      "upgradedAt": "2026-12-14T06:35:46.263Z"
+    },
+    "test_ws_1797230468983": {
+      "checksUsed": 1,
+      "plan": "team",
+      "billingCycle": "monthly",
+      "limit": 50,
+      "upgradedAt": "2026-12-14T06:41:08.989Z"
+    },
+    "admin_ws_1797230469009": {
+      "checksUsed": 0,
+      "plan": "unlimited",
+      "billingCycle": "unlimited",
+      "limit": -1,
+      "upgradedAt": "2026-12-14T06:41:09.022Z"
+    }
+  },
+  "reports": {},
+  "shortlist": [
+    {
+      "id": "gurusaiss/Skill-AI",
+      "candidate": "Guru Sai Sumith",
+      "repo": "gurusaiss/Skill-AI",
+      "url": "https://github.com/gurusaiss/Skill-AI",
+      "score": 92,
+      "cadence": "24 commits / 6 days",
+      "tests": "14 tests + property",
+      "verdict": "strong",
+      "addedAt": "2026-12-11T10:00:00Z"
+    },
+    {
+      "id": "ananya/realtime-rag",
+      "candidate": "Ananya R.",
+      "repo": "ananya/realtime-rag",
+      "url": "https://github.com/ananya/realtime-rag",
+      "score": 88,
+      "cadence": "16 commits / 4 days",
+      "tests": "9 tests + CI",
+      "verdict": "strong",
+      "addedAt": "2026-12-11T11:00:00Z"
+    },
+    {
+      "id": "applicant/takehome-api",
+      "candidate": "Marcus T.",
+      "repo": "applicant/takehome-api",
+      "url": "https://github.com/applicant/takehome-api",
+      "score": 28,
+      "cadence": "1 commit (3,840 lines)",
+      "tests": "0 tests found",
+      "verdict": "risk",
+      "addedAt": "2026-12-11T12:00:00Z"
+    }
+  ]
+}
