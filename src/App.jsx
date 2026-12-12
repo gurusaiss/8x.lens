@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   ArrowRight,
+  BookmarkPlus,
   CheckCircle2,
   Code2,
   Copy,
+  Download,
   FileCode2,
   GitCommit,
   Layers,
@@ -13,16 +14,26 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import { analyzeGitHubRepo, PRESET_REPORTS } from './services/githubAnalyzer';
 
-const INITIAL_SHORTLIST = [
-  { candidate: 'Guru Sai Sumith', repo: 'gurusaiss/Skill-AI', score: 92, cadence: '24 commits / 6 days', tests: '14 tests + property', preset: 'real' },
-  { candidate: 'Ananya R.', repo: 'ananya/realtime-rag', score: 88, cadence: '16 commits / 4 days', tests: '9 tests + CI', preset: 'real' },
-  { candidate: 'Marcus T.', repo: 'applicant/takehome-api', score: 28, cadence: '1 commit (3,840 lines)', tests: '0 tests found', preset: 'dump' },
+const FALLBACK_SHORTLIST = [
+  { id: 'gurusaiss/Skill-AI', candidate: 'Guru Sai Sumith', repo: 'gurusaiss/Skill-AI', url: 'https://github.com/gurusaiss/Skill-AI', score: 92, cadence: '24 commits / 6 days', tests: '14 tests + property', verdict: 'strong' },
+  { id: 'ananya/realtime-rag', candidate: 'Ananya R.', repo: 'ananya/realtime-rag', url: 'https://github.com/ananya/realtime-rag', score: 88, cadence: '16 commits / 4 days', tests: '9 tests + CI', verdict: 'strong' },
+  { id: 'applicant/takehome-api', candidate: 'Marcus T.', repo: 'applicant/takehome-api', url: 'https://github.com/applicant/takehome-api', score: 28, cadence: '1 commit (3,840 lines)', tests: '0 tests found', verdict: 'risk' },
 ];
+
+function getWorkspaceId() {
+  let id = localStorage.getItem('8xlens_ws_id');
+  if (!id) {
+    id = 'ws_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('8xlens_ws_id', id);
+  }
+  return id;
+}
 
 export default function App() {
   const [screen, setScreen] = useState('landing'); // landing | scan | report | shortlist
@@ -30,21 +41,60 @@ export default function App() {
   const [report, setReport] = useState(PRESET_REPORTS.real);
   const [reportTab, setReportTab] = useState('founder'); // founder | builder
   const [cardStyle, setCardStyle] = useState('Projects');
-  const [checksUsed, setChecksUsed] = useState(0);
-  const [isPro, setIsPro] = useState(false);
+  const [usage, setUsage] = useState({ checksUsed: 0, plan: 'free', limit: 3 });
+  const [shortlist, setShortlist] = useState(FALLBACK_SHORTLIST);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [paywallFromLimit, setPaywallFromLimit] = useState(false);
   const [scanStep, setScanStep] = useState(1);
   const [errorMsg, setErrorMsg] = useState('');
   const [toast, setToast] = useState('');
 
+  const wsHeaders = { 'Content-Type': 'application/json', 'x-workspace-id': getWorkspaceId() };
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2600);
   };
 
+  useEffect(() => {
+    // Load persistent usage & shortlist from backend when running full-stack
+    fetch('/api/usage', { headers: { 'x-workspace-id': getWorkspaceId() } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setUsage(d); })
+      .catch(() => {});
+
+    fetch('/api/shortlist')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.shortlist) setShortlist(d.shortlist); })
+      .catch(() => {});
+
+    // Deep link support: ?card=owner/repo
+    const params = new URLSearchParams(window.location.search);
+    const cardParam = params.get('card');
+    if (cardParam && cardParam.includes('/')) {
+      const [owner, repo] = cardParam.split('/');
+      fetch(`/api/report/${owner}/${repo}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then(async (d) => {
+          if (d?.report) {
+            setReport(d.report);
+            setReportTab('builder');
+            setScreen('report');
+          } else {
+            const live = await analyzeGitHubRepo(`https://github.com/${owner}/${repo}`);
+            setReport(live);
+            setReportTab('builder');
+            setScreen('report');
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  const isPaid = usage.plan !== 'free';
+
   const runAnalysis = async (mode) => {
-    if (!isPro && checksUsed >= 3) {
+    if (!isPaid && usage.checksUsed >= usage.limit) {
       setPaywallFromLimit(true);
       setPaywallOpen(true);
       return;
@@ -53,32 +103,140 @@ export default function App() {
     setScreen('scan');
     setScanStep(1);
 
-    const stepTimer1 = setTimeout(() => setScanStep(2), 450);
-    const stepTimer2 = setTimeout(() => setScanStep(3), 900);
+    const t1 = setTimeout(() => setScanStep(2), 450);
+    const t2 = setTimeout(() => setScanStep(3), 900);
 
     try {
       let result;
       if (mode === 'real') {
         result = PRESET_REPORTS.real;
         setRepoInput(result.url);
+        setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
       } else if (mode === 'dump') {
         result = PRESET_REPORTS.dump;
         setRepoInput(result.url);
+        setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
       } else {
-        result = await analyzeGitHubRepo(repoInput);
+        // Try backend API first, fall back to direct browser GitHub REST API
+        let apiHandled = false;
+        try {
+          const apiRes = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: wsHeaders,
+            body: JSON.stringify({ url: repoInput }),
+          });
+          if (apiRes.status === 402) {
+            clearTimeout(t1);
+            clearTimeout(t2);
+            setPaywallFromLimit(true);
+            setPaywallOpen(true);
+            setScreen('landing');
+            return;
+          }
+          if (apiRes.ok) {
+            const payload = await apiRes.json();
+            result = payload.report;
+            if (payload.usage) setUsage(payload.usage);
+            apiHandled = true;
+          } else if (apiRes.status === 400) {
+            const errBody = await apiRes.json();
+            throw new Error(errBody.error || 'Invalid repository.');
+          }
+        } catch (netErr) {
+          if (netErr.message && !netErr.message.includes('Failed to fetch')) {
+            throw netErr;
+          }
+        }
+        if (!apiHandled) {
+          result = await analyzeGitHubRepo(repoInput);
+          setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
+        }
       }
+
       setTimeout(() => {
-        setChecksUsed((c) => c + 1);
         setReport(result);
         setReportTab('founder');
         setScreen('report');
       }, 1150);
     } catch (err) {
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
+      clearTimeout(t1);
+      clearTimeout(t2);
       setErrorMsg(err.message || 'Could not analyze repository.');
       setScreen('landing');
     }
+  };
+
+  const handleAddToShortlist = async () => {
+    const entry = {
+      id: `${report.owner}/${report.title}`,
+      candidate: report.owner,
+      repo: `${report.owner}/${report.title}`,
+      url: report.url,
+      score: report.score,
+      cadence: report.cadenceLabel,
+      tests: report.testsLabel,
+      verdict: report.verdict,
+    };
+    try {
+      const r = await fetch('/api/shortlist', {
+        method: 'POST',
+        headers: wsHeaders,
+        body: JSON.stringify(entry),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setShortlist(data.shortlist);
+        showToast(`Added ${entry.repo} to Founder Shortlist!`);
+        return;
+      }
+    } catch {
+      // Static fallback
+    }
+    setShortlist((prev) => [entry, ...prev.filter((x) => x.id !== entry.id)]);
+    showToast(`Added ${entry.repo} to Founder Shortlist!`);
+  };
+
+  const handleRemoveShortlist = async (id) => {
+    try {
+      await fetch(`/api/shortlist/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // Ignore
+    }
+    setShortlist((prev) => prev.filter((item) => item.id !== id));
+    showToast('Removed from shortlist');
+  };
+
+  const exportShortlistCsv = () => {
+    const header = 'Candidate,Repository,Ownership_Score,Commit_Pattern,Tests_CI,URL\n';
+    const rows = shortlist
+      .map((s) => `"${s.candidate}","${s.repo}",${s.score},"${s.cadence}","${s.tests}","${s.url}"`)
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '8xlens-founder-shortlist.csv';
+    a.click();
+    showToast('Exported 8xlens-founder-shortlist.csv!');
+  };
+
+  const handleCheckout = async (plan) => {
+    try {
+      const r = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: wsHeaders,
+        body: JSON.stringify({ plan }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setUsage(data.usage);
+      } else {
+        setUsage({ checksUsed: usage.checksUsed, plan, limit: plan === 'agency' ? 250 : 50 });
+      }
+    } catch {
+      setUsage({ checksUsed: usage.checksUsed, plan, limit: plan === 'agency' ? 250 : 50 });
+    }
+    setPaywallOpen(false);
+    showToast(`${plan === 'agency' ? 'Agency' : 'Startup Team'} Plan activated!`);
   };
 
   const openUpgrade = (fromLimit = false) => {
@@ -86,15 +244,15 @@ export default function App() {
     setPaywallOpen(true);
   };
 
+  const shareableCardUrl = `${window.location.origin}/?card=${report.owner}/${report.title}`;
+
   return (
     <div className="min-h-screen bg-[#060911] bg-grid-pattern text-slate-50 relative overflow-x-hidden">
-      {/* Subtle Top Spotlight Glow */}
       <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-sky-500/10 blur-[120px] rounded-full" />
 
-      {/* Sticky Navigation */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060911]/85 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 py-3.5 flex items-center justify-between gap-4 flex-wrap">
-          <button onClick={() => setScreen('landing')} className="flex items-center gap-2.5 text-left group">
+          <button onClick={() => setScreen('landing')} className="flex items-center gap-2.5 text-left">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
               <ShieldCheck className="w-4 h-4 text-white" />
             </div>
@@ -106,7 +264,7 @@ export default function App() {
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">
-              {isPro ? 'Startup Team • 50/mo' : `Free Checks: ${checksUsed} / 3`}
+              {isPaid ? `${usage.plan.toUpperCase()} • ${usage.checksUsed}/${usage.limit}` : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
             </span>
             <button
               onClick={() => setScreen('landing')}
@@ -122,13 +280,13 @@ export default function App() {
                 screen === 'shortlist' ? 'border-sky-400 bg-sky-500/10 text-sky-200' : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
               }`}
             >
-              <Users className="w-3.5 h-3.5" /> Shortlist
+              <Users className="w-3.5 h-3.5" /> Shortlist ({shortlist.length})
             </button>
             <button
               onClick={() => openUpgrade(false)}
               className="px-3.5 py-1.5 rounded-lg text-sm font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20 hover:opacity-95 transition"
             >
-              Upgrade ($99/mo)
+              {isPaid ? 'Plan Active' : 'Upgrade ($99/mo)'}
             </button>
           </div>
         </div>
@@ -278,7 +436,13 @@ export default function App() {
                 </a>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={handleAddToShortlist}
+                  className="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-900 border border-slate-700 hover:border-emerald-400 text-emerald-300 flex items-center gap-1.5"
+                >
+                  <BookmarkPlus className="w-4 h-4" /> Save to Shortlist
+                </button>
                 <button
                   onClick={() => setReportTab('founder')}
                   className={`px-4 py-2 rounded-xl text-sm font-bold transition ${
@@ -335,6 +499,17 @@ export default function App() {
                       ))}
                     </div>
                     <p className="text-sm text-slate-300 mt-4">{report.cadenceNote}</p>
+                    {report.recentCommits?.length > 0 && (
+                      <div className="mt-4 pt-3 border-t border-slate-800 space-y-1.5">
+                        <div className="text-xs font-bold uppercase text-slate-400">Recent Commits</div>
+                        {report.recentCommits.slice(0, 3).map((c, idx) => (
+                          <div key={idx} className="flex justify-between gap-2 text-xs font-mono text-slate-300">
+                            <span className="truncate">{c.msg}</span>
+                            <span className="text-slate-500 shrink-0">{c.date}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="glass-panel border border-slate-800 rounded-2xl p-5">
@@ -403,7 +578,7 @@ export default function App() {
                         <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED BY 8x.LENS • {cardStyle.toUpperCase()} VIEW
                       </span>
                       <h3 className="text-2xl font-extrabold mt-3">{report.owner}/{report.title}</h3>
-                      <p className="text-xs text-slate-300 mt-1">Ready for <b>8x.careers/candidate/portfolio</b> &amp; CEO cold emails</p>
+                      <p className="text-xs text-slate-300 mt-1">Embeddable on <b>8x.careers/candidate/portfolio</b> &amp; CEO cold emails</p>
                     </div>
                     <div className="text-right">
                       <div className="text-xs font-bold uppercase text-slate-400">Verified Signal</div>
@@ -423,13 +598,20 @@ export default function App() {
 
                   <div className="mt-6 flex flex-wrap gap-3">
                     <button
-                      onClick={() => showToast('Copied 8x.careers Verified Card link!')}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(shareableCardUrl);
+                        showToast(`Copied share link: ${shareableCardUrl}`);
+                      }}
                       className="px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
                     >
                       <Copy className="w-4 h-4" /> Copy 8x.careers Card Link
                     </button>
                     <button
-                      onClick={() => showToast('Copied CEO cold-email proof snippet!')}
+                      onClick={() => {
+                        const snippet = `Verified Proof-of-Work (${report.score}/100): ${report.cadenceLabel}, ${report.testsLabel}. Full 8x.lens report: ${shareableCardUrl}`;
+                        navigator.clipboard?.writeText(snippet);
+                        showToast('Copied CEO cold-email proof snippet!');
+                      }}
                       className="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-200"
                     >
                       Copy CEO Cold-Email Snippet
@@ -447,13 +629,13 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-extrabold">Founder Shortlist — AI Backend Engineer</h2>
-                <p className="text-sm text-slate-400">Applicants ranked automatically by verified commit ownership &amp; test hygiene</p>
+                <p className="text-sm text-slate-400">Persisted applicants ranked by verified commit ownership &amp; test hygiene</p>
               </div>
               <button
-                onClick={() => openUpgrade(false)}
-                className="px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white"
+                onClick={() => (isPaid ? exportShortlistCsv() : openUpgrade(false))}
+                className="px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
               >
-                Export Shortlist ($99/mo)
+                <Download className="w-4 h-4" /> {isPaid ? 'Export Shortlist (CSV)' : 'Export Shortlist ($99/mo)'}
               </button>
             </div>
 
@@ -466,12 +648,12 @@ export default function App() {
                     <th className="p-4">Ownership</th>
                     <th className="p-4">Commit Pattern</th>
                     <th className="p-4">Tests / CI</th>
-                    <th className="p-4">Action</th>
+                    <th className="p-4">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 text-sm">
-                  {INITIAL_SHORTLIST.map((row) => (
-                    <tr key={row.candidate} className="hover:bg-slate-900/50 transition">
+                  {shortlist.map((row) => (
+                    <tr key={row.id} className="hover:bg-slate-900/50 transition">
                       <td className="p-4 font-bold">{row.candidate}</td>
                       <td className="p-4 font-mono text-xs text-slate-300">{row.repo}</td>
                       <td className="p-4">
@@ -485,12 +667,22 @@ export default function App() {
                       </td>
                       <td className="p-4 text-slate-300">{row.cadence}</td>
                       <td className="p-4 text-slate-300">{row.tests}</td>
-                      <td className="p-4">
+                      <td className="p-4 flex items-center gap-2">
                         <button
-                          onClick={() => runAnalysis(row.preset)}
+                          onClick={() => {
+                            setRepoInput(row.url);
+                            runAnalysis(row.repo.includes('takehome-api') ? 'dump' : row.repo.includes('Skill-AI') ? 'real' : 'custom');
+                          }}
                           className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-sky-500 hover:text-slate-950 transition"
                         >
                           {row.score < 50 ? 'Inspect Flag' : 'Open Report'}
+                        </button>
+                        <button
+                          onClick={() => handleRemoveShortlist(row.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+                          title="Remove"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>
@@ -525,14 +717,10 @@ export default function App() {
                 <ul className="mt-4 space-y-2 text-sm text-slate-300">
                   <li>✓ 50 repo &amp; take-home checks/month</li>
                   <li>✓ 3 custom BS-Detector interview Qs</li>
-                  <li>✓ Side-by-side Founder Shortlist &amp; export</li>
+                  <li>✓ Side-by-side Shortlist &amp; CSV export</li>
                 </ul>
                 <button
-                  onClick={() => {
-                    setIsPro(true);
-                    setPaywallOpen(false);
-                    showToast('Startup Team Plan activated!');
-                  }}
+                  onClick={() => handleCheckout('team')}
                   className="mt-5 w-full py-2.5 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white"
                 >
                   Start Team Plan ($99/mo)
@@ -548,11 +736,7 @@ export default function App() {
                   <li>✓ Multi-seat team workspace</li>
                 </ul>
                 <button
-                  onClick={() => {
-                    setIsPro(true);
-                    setPaywallOpen(false);
-                    showToast('Agency Plan activated!');
-                  }}
+                  onClick={() => handleCheckout('agency')}
                   className="mt-5 w-full py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-white"
                 >
                   Start Agency Plan ($249/mo)
@@ -563,7 +747,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-bold text-sm shadow-xl">
           {toast}
