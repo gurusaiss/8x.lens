@@ -1,0 +1,574 @@
+import React, { useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Code2,
+  Copy,
+  FileCode2,
+  GitCommit,
+  Layers,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Users,
+  X,
+} from 'lucide-react';
+import { analyzeGitHubRepo, PRESET_REPORTS } from './services/githubAnalyzer';
+
+const INITIAL_SHORTLIST = [
+  { candidate: 'Guru Sai Sumith', repo: 'gurusaiss/Skill-AI', score: 92, cadence: '24 commits / 6 days', tests: '14 tests + property', preset: 'real' },
+  { candidate: 'Ananya R.', repo: 'ananya/realtime-rag', score: 88, cadence: '16 commits / 4 days', tests: '9 tests + CI', preset: 'real' },
+  { candidate: 'Marcus T.', repo: 'applicant/takehome-api', score: 28, cadence: '1 commit (3,840 lines)', tests: '0 tests found', preset: 'dump' },
+];
+
+export default function App() {
+  const [screen, setScreen] = useState('landing'); // landing | scan | report | shortlist
+  const [repoInput, setRepoInput] = useState('https://github.com/gurusaiss/Skill-AI');
+  const [report, setReport] = useState(PRESET_REPORTS.real);
+  const [reportTab, setReportTab] = useState('founder'); // founder | builder
+  const [cardStyle, setCardStyle] = useState('Projects');
+  const [checksUsed, setChecksUsed] = useState(0);
+  const [isPro, setIsPro] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
+  const [paywallFromLimit, setPaywallFromLimit] = useState(false);
+  const [scanStep, setScanStep] = useState(1);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [toast, setToast] = useState('');
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2600);
+  };
+
+  const runAnalysis = async (mode) => {
+    if (!isPro && checksUsed >= 3) {
+      setPaywallFromLimit(true);
+      setPaywallOpen(true);
+      return;
+    }
+    setErrorMsg('');
+    setScreen('scan');
+    setScanStep(1);
+
+    const stepTimer1 = setTimeout(() => setScanStep(2), 450);
+    const stepTimer2 = setTimeout(() => setScanStep(3), 900);
+
+    try {
+      let result;
+      if (mode === 'real') {
+        result = PRESET_REPORTS.real;
+        setRepoInput(result.url);
+      } else if (mode === 'dump') {
+        result = PRESET_REPORTS.dump;
+        setRepoInput(result.url);
+      } else {
+        result = await analyzeGitHubRepo(repoInput);
+      }
+      setTimeout(() => {
+        setChecksUsed((c) => c + 1);
+        setReport(result);
+        setReportTab('founder');
+        setScreen('report');
+      }, 1150);
+    } catch (err) {
+      clearTimeout(stepTimer1);
+      clearTimeout(stepTimer2);
+      setErrorMsg(err.message || 'Could not analyze repository.');
+      setScreen('landing');
+    }
+  };
+
+  const openUpgrade = (fromLimit = false) => {
+    setPaywallFromLimit(fromLimit);
+    setPaywallOpen(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#060911] bg-grid-pattern text-slate-50 relative overflow-x-hidden">
+      {/* Subtle Top Spotlight Glow */}
+      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-sky-500/10 blur-[120px] rounded-full" />
+
+      {/* Sticky Navigation */}
+      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060911]/85 backdrop-blur-xl">
+        <div className="max-w-6xl mx-auto px-5 py-3.5 flex items-center justify-between gap-4 flex-wrap">
+          <button onClick={() => setScreen('landing')} className="flex items-center gap-2.5 text-left group">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+              <ShieldCheck className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-extrabold text-lg tracking-tight">8x.lens</span>
+            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
+              8x.careers Extension
+            </span>
+          </button>
+
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">
+              {isPro ? 'Startup Team • 50/mo' : `Free Checks: ${checksUsed} / 3`}
+            </span>
+            <button
+              onClick={() => setScreen('landing')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition ${
+                screen === 'landing' ? 'border-sky-400 bg-sky-500/10 text-sky-200' : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              Verify Repo
+            </button>
+            <button
+              onClick={() => setScreen('shortlist')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition flex items-center gap-1.5 ${
+                screen === 'shortlist' ? 'border-sky-400 bg-sky-500/10 text-sky-200' : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" /> Shortlist
+            </button>
+            <button
+              onClick={() => openUpgrade(false)}
+              className="px-3.5 py-1.5 rounded-lg text-sm font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20 hover:opacity-95 transition"
+            >
+              Upgrade ($99/mo)
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-5 py-10 relative z-10">
+        {/* SCREEN 1: LANDING */}
+        {screen === 'landing' && (
+          <div className="space-y-10">
+            <div className="text-center max-w-3xl mx-auto pt-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mb-5">
+                <Sparkles className="w-3.5 h-3.5" /> NO SIGNUP REQUIRED • LIVE GITHUB API + &lt;30s VERIFICATION
+              </div>
+              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent">
+                See the real engineering behind any GitHub repo.
+              </h1>
+              <p className="mt-4 text-slate-400 text-lg leading-relaxed">
+                AI coding made polished repos effortless. <span className="text-slate-200 font-semibold">8x.lens</span> gives startups commit-cadence proof &amp; custom interview questions—and gives builders a Verified Card for <span className="text-sky-300 font-semibold">8x.careers</span>.
+              </p>
+            </div>
+
+            <div className="max-w-3xl mx-auto glass-panel border border-slate-800 rounded-2xl p-5 shadow-2xl">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
+                  value={repoInput}
+                  onChange={(e) => setRepoInput(e.target.value)}
+                  placeholder="Paste any public GitHub repo URL (e.g. https://github.com/owner/repo)"
+                  className="flex-1 bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-xl px-4 py-3 text-slate-100 font-mono text-sm"
+                />
+                <button
+                  onClick={() => runAnalysis('custom')}
+                  className="px-6 py-3 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25 hover:opacity-95 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  Analyze Repo <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {errorMsg && (
+                <div className="mt-3 text-sm text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+                  {errorMsg}
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
+                <span className="text-slate-400 font-semibold uppercase tracking-wider">Instant Samples:</span>
+                <button
+                  onClick={() => runAnalysis('real')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-emerald-400/60 text-emerald-300 font-semibold transition"
+                >
+                  Real Iterative Engineer (Skill-AI)
+                </button>
+                <button
+                  onClick={() => runAnalysis('dump')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-400/60 text-rose-300 font-semibold transition"
+                >
+                  1-Shot AI Boilerplate Dump
+                </button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5 pt-2">
+              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
+                <GitCommit className="w-6 h-6 text-sky-400 mb-3" />
+                <h3 className="font-bold text-base text-slate-100">1. Commit-Cadence Proof</h3>
+                <p className="mt-2 text-sm text-slate-400">
+                  Separates multi-day iterative debugging and bug-fix PRs from 1-commit AI boilerplate dumps.
+                </p>
+              </div>
+              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
+                <Terminal className="w-6 h-6 text-emerald-400 mb-3" />
+                <h3 className="font-bold text-base text-slate-100">2. BS-Detector Interview Qs</h3>
+                <p className="mt-2 text-sm text-slate-400">
+                  Generates 3 file-specific questions tied to real architecture trade-offs so founders verify ownership fast.
+                </p>
+              </div>
+              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
+                <Layers className="w-6 h-6 text-indigo-400 mb-3" />
+                <h3 className="font-bold text-base text-slate-100">3. 8x.careers Verified Card</h3>
+                <p className="mt-2 text-sm text-slate-400">
+                  Auto-creates a shareable proof card for cold emails &amp; job forms—zero portfolio coding needed.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SCREEN 2: LIVE 30s SCAN */}
+        {screen === 'scan' && (
+          <div className="max-w-xl mx-auto py-16">
+            <div className="glass-panel border border-slate-800 rounded-2xl p-8 shadow-2xl">
+              <div className="flex items-center gap-3 mb-2">
+                <Activity className="w-5 h-5 text-sky-400 animate-pulse" />
+                <h2 className="text-xl font-bold">Inspecting Repository Ownership...</h2>
+              </div>
+              <p className="text-sm font-mono text-slate-400 mb-6 truncate">{repoInput}</p>
+
+              {[
+                { id: 1, text: 'Fetching GitHub commit cadence & diff timestamps' },
+                { id: 2, text: 'Scanning test suites, CI workflows & file tree' },
+                { id: 3, text: 'Synthesizing architecture summary & 3 interview questions' },
+              ].map((s) => (
+                <div
+                  key={s.id}
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border mb-3 text-sm font-semibold transition ${
+                    scanStep > s.id
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      : scanStep === s.id
+                      ? 'bg-sky-500/10 border-sky-500/40 text-sky-200'
+                      : 'bg-slate-900/50 border-slate-800 text-slate-500'
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{s.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SCREEN 3: REPORT & BUILDER CARD */}
+        {screen === 'report' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-2xl font-extrabold">{report.owner}/{report.title}</h2>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                      report.verdict === 'strong'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                        : report.verdict === 'medium'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                        : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                    }`}
+                  >
+                    {report.badge}
+                  </span>
+                  {report.isLiveApi && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
+                      LIVE GITHUB API
+                    </span>
+                  )}
+                </div>
+                <a href={report.url} target="_blank" rel="noreferrer" className="text-xs font-mono text-slate-400 hover:text-sky-300">
+                  {report.url}
+                </a>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setReportTab('founder')}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold transition ${
+                    reportTab === 'founder' ? 'bg-sky-400 text-slate-950' : 'bg-slate-900 border border-slate-700 text-slate-300'
+                  }`}
+                >
+                  Founder Hiring View
+                </button>
+                <button
+                  onClick={() => setReportTab('builder')}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold transition ${
+                    reportTab === 'builder' ? 'bg-sky-400 text-slate-950' : 'bg-slate-900 border border-slate-700 text-slate-300'
+                  }`}
+                >
+                  Builder Card (8x.careers)
+                </button>
+              </div>
+            </div>
+
+            {reportTab === 'founder' ? (
+              <div className="space-y-5">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
+                    <div className="text-xs font-bold uppercase text-slate-400">Ownership Score</div>
+                    <div className="text-3xl font-extrabold mt-1">{report.score} <span className="text-base text-slate-400">/ 100</span></div>
+                    <div className={`text-xs font-semibold mt-1 ${report.verdict === 'risk' ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      {report.verdict === 'risk' ? 'High boilerplate / bulk dump risk' : 'Iterative author ownership verified'}
+                    </div>
+                  </div>
+                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
+                    <div className="text-xs font-bold uppercase text-slate-400">Commit Pattern</div>
+                    <div className="text-3xl font-extrabold mt-1">{report.commitsCount} Commits</div>
+                    <div className="text-xs text-slate-400 mt-1">{report.cadenceLabel}</div>
+                  </div>
+                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
+                    <div className="text-xs font-bold uppercase text-slate-400">Tests &amp; CI Signal</div>
+                    <div className="text-3xl font-extrabold mt-1">{report.testsCount} Tests</div>
+                    <div className="text-xs text-slate-400 mt-1">{report.testsLabel}</div>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-5">
+                  <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+                    <div className="text-xs font-bold uppercase text-slate-400 mb-3">Commit Cadence Timeline</div>
+                    <div className="flex items-end gap-2 h-20 pt-2">
+                      {report.sparkline.map((val, idx) => (
+                        <div
+                          key={idx}
+                          style={{ height: `${val}%` }}
+                          className={`flex-1 rounded-t-md transition-all ${
+                            report.verdict === 'risk' && val > 50 ? 'bg-rose-500' : 'bg-sky-400'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-sm text-slate-300 mt-4">{report.cadenceNote}</p>
+                  </div>
+
+                  <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+                    <div className="text-xs font-bold uppercase text-slate-400 mb-2">Architecture &amp; Key Files</div>
+                    <p className="text-sm text-slate-200 leading-relaxed">{report.summary}</p>
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {report.languages.map((tag) => (
+                        <span key={tag} className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 border border-slate-700 text-sky-300">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    {report.keyFiles.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {report.keyFiles.map((f) => (
+                          <span key={f} className="inline-flex items-center gap-1 text-xs font-mono text-slate-400 bg-[#060911] px-2 py-1 rounded border border-slate-800">
+                            <FileCode2 className="w-3 h-3 text-slate-500" /> {f}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="glass-panel border border-slate-800 rounded-2xl p-6">
+                  <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <Code2 className="w-5 h-5 text-sky-400" />
+                      <h3 className="font-bold text-base">3 Repo-Specific &ldquo;BS-Detector&rdquo; Interview Questions</h3>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                      Team Feature ($99/mo)
+                    </span>
+                  </div>
+                  <div className="space-y-3">
+                    {report.questions.map((q, idx) => (
+                      <div key={idx} className="bg-[#080d1a] border-l-4 border-sky-400 rounded-lg p-3.5 text-sm text-slate-200">
+                        <span className="font-bold text-sky-300 mr-1.5">Q{idx + 1}:</span> {q}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* BUILDER VIEW: 8x.careers VERIFIED CARD */
+              <div className="space-y-5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold uppercase text-slate-400">Card Layout:</span>
+                  {['Projects', 'Case Study', 'Technical'].map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => setCardStyle(st)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold border ${
+                        cardStyle === st ? 'border-sky-400 bg-sky-500/15 text-sky-200' : 'border-slate-800 bg-slate-900 text-slate-400'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="card-3d rounded-2xl p-7 bg-gradient-to-br from-[#0f172a] via-[#111c36] to-[#0b2545] border border-sky-400/40 shadow-2xl">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+                        <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED BY 8x.LENS • {cardStyle.toUpperCase()} VIEW
+                      </span>
+                      <h3 className="text-2xl font-extrabold mt-3">{report.owner}/{report.title}</h3>
+                      <p className="text-xs text-slate-300 mt-1">Ready for <b>8x.careers/candidate/portfolio</b> &amp; CEO cold emails</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs font-bold uppercase text-slate-400">Verified Signal</div>
+                      <div className="text-3xl font-extrabold text-sky-300">{report.score}/100</div>
+                    </div>
+                  </div>
+
+                  <p className="mt-5 text-sm text-slate-200 leading-relaxed border-t border-slate-700/60 pt-4">
+                    {report.summary}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono text-slate-300">
+                    <span>✓ {report.cadenceLabel}</span>
+                    <span>•</span>
+                    <span>✓ {report.testsLabel}</span>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <button
+                      onClick={() => showToast('Copied 8x.careers Verified Card link!')}
+                      className="px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
+                    >
+                      <Copy className="w-4 h-4" /> Copy 8x.careers Card Link
+                    </button>
+                    <button
+                      onClick={() => showToast('Copied CEO cold-email proof snippet!')}
+                      className="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-200"
+                    >
+                      Copy CEO Cold-Email Snippet
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SCREEN 5: FOUNDER SHORTLIST */}
+        {screen === 'shortlist' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-extrabold">Founder Shortlist — AI Backend Engineer</h2>
+                <p className="text-sm text-slate-400">Applicants ranked automatically by verified commit ownership &amp; test hygiene</p>
+              </div>
+              <button
+                onClick={() => openUpgrade(false)}
+                className="px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white"
+              >
+                Export Shortlist ($99/mo)
+              </button>
+            </div>
+
+            <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th className="p-4">Candidate</th>
+                    <th className="p-4">Repository</th>
+                    <th className="p-4">Ownership</th>
+                    <th className="p-4">Commit Pattern</th>
+                    <th className="p-4">Tests / CI</th>
+                    <th className="p-4">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 text-sm">
+                  {INITIAL_SHORTLIST.map((row) => (
+                    <tr key={row.candidate} className="hover:bg-slate-900/50 transition">
+                      <td className="p-4 font-bold">{row.candidate}</td>
+                      <td className="p-4 font-mono text-xs text-slate-300">{row.repo}</td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                            row.score >= 70 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+                          }`}
+                        >
+                          {row.score} / 100
+                        </span>
+                      </td>
+                      <td className="p-4 text-slate-300">{row.cadence}</td>
+                      <td className="p-4 text-slate-300">{row.tests}</td>
+                      <td className="p-4">
+                        <button
+                          onClick={() => runAnalysis(row.preset)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-sky-500 hover:text-slate-950 transition"
+                        >
+                          {row.score < 50 ? 'Inspect Flag' : 'Open Report'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* SCREEN 4: PAYWALL MODAL */}
+      {paywallOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-panel border border-sky-400/50 rounded-2xl max-w-3xl w-full p-7 shadow-2xl relative">
+            <button onClick={() => setPaywallOpen(false)} className="absolute top-5 right-5 text-slate-400 hover:text-white">
+              <X className="w-5 h-5" />
+            </button>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+              <Lock className="w-3.5 h-3.5" />
+              {paywallFromLimit ? '4TH REPO CHECK — FREE LIMIT REACHED' : 'UPGRADE YOUR HIRING WORKFLOW'}
+            </span>
+            <h2 className="text-2xl font-extrabold mt-3">Unlock Startup Team Verification</h2>
+            <p className="text-sm text-slate-400 mt-1">
+              One senior engineer hour costs $80–$150. Saving just 2 hours/month makes <b className="text-slate-200">8x.lens</b> 3x ROI-positive immediately.
+            </p>
+
+            <div className="grid sm:grid-cols-2 gap-4 mt-6">
+              <div className="card-3d rounded-xl p-5 bg-[#080d1a] border-2 border-sky-400">
+                <div className="text-xs font-bold uppercase text-sky-400">Startup Team (Recommended)</div>
+                <div className="text-3xl font-extrabold mt-1">$99 <span className="text-sm font-normal text-slate-400">/ month</span></div>
+                <ul className="mt-4 space-y-2 text-sm text-slate-300">
+                  <li>✓ 50 repo &amp; take-home checks/month</li>
+                  <li>✓ 3 custom BS-Detector interview Qs</li>
+                  <li>✓ Side-by-side Founder Shortlist &amp; export</li>
+                </ul>
+                <button
+                  onClick={() => {
+                    setIsPro(true);
+                    setPaywallOpen(false);
+                    showToast('Startup Team Plan activated!');
+                  }}
+                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white"
+                >
+                  Start Team Plan ($99/mo)
+                </button>
+              </div>
+
+              <div className="card-3d rounded-xl p-5 bg-[#080d1a] border border-slate-700">
+                <div className="text-xs font-bold uppercase text-slate-400">Growth / Recruiting Agency</div>
+                <div className="text-3xl font-extrabold mt-1">$249 <span className="text-sm font-normal text-slate-400">/ month</span></div>
+                <ul className="mt-4 space-y-2 text-sm text-slate-300">
+                  <li>✓ 250 candidate checks/month</li>
+                  <li>✓ Branded check links (8xlens.dev/you)</li>
+                  <li>✓ Multi-seat team workspace</li>
+                </ul>
+                <button
+                  onClick={() => {
+                    setIsPro(true);
+                    setPaywallOpen(false);
+                    showToast('Agency Plan activated!');
+                  }}
+                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-white"
+                >
+                  Start Agency Plan ($249/mo)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-bold text-sm shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
