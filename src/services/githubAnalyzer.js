@@ -68,7 +68,7 @@ export const PRESET_REPORTS = {
 };
 
 export function parseGitHubRepoUrl(raw) {
-  const cleaned = (raw || '').trim().replace(/\.git$/, '').replace(/\/+$/, '');
+  const cleaned = (raw || '').trim().replace(/\/+$/, '').replace(/\.git$/, '');
   const match = cleaned.match(/(?:https?:\/\/github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/);
   if (!match) return null;
   return { owner: match[1], repo: match[2], url: `https://github.com/${match[1]}/${match[2]}` };

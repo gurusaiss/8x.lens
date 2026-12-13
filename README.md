@@ -1,20 +1,25 @@
 # 8x.lens
 
-Verified proof-of-work & repository ownership intelligence for AI-era hiring. Built as an extension for [8x.careers](https://www.8x.careers).
+Full-stack verified proof-of-work & repository ownership intelligence for AI-era hiring. Built as an extension for [8x.careers](https://www.8x.careers).
 
-## Features
-- **Live GitHub REST API Analyzer:** Fetches real commit cadence, active engineering days, test/CI presence, and file structure (`src/services/githubAnalyzer.js`).
-- **Founder Hiring View:** Ownership Score (`0–100`), Commit Cadence Timeline, and 3 repo-specific technical interview questions.
-- **Builder Verified Card:** Shareable proof card formatted for `8x.careers/candidate/portfolio` and founder outreach.
-- **Founder Shortlist & Usage Gate:** Side-by-side applicant ranking with a 3-check free tier and Team/Agency plan modal.
+## Stack
+- **Frontend:** React 18 + Vite + Tailwind CSS
+- **Backend API:** Node.js + Express (`server/index.js`) with rate limiting, workspace usage tracking, persistent shortlist, and Stripe/checkout endpoint
+- **Data & AI:** Live GitHub REST API + Groq LLaMA 3.3 / Gemini 2.0 Flash (with deterministic heuristic fallback)
 
 ## Run Locally
 ```bash
 npm install
+
+# Terminal 1 — Backend API (port 3001)
+npm run server
+
+# Terminal 2 — Frontend (port 5173)
 npm run dev
 ```
 
-## Production Build
+## Test & Build
 ```bash
+npm test
 npm run build
 ```
