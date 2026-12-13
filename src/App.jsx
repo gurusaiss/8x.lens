@@ -171,6 +171,27 @@ export default function App() {
     }
   };
 
+  const exportCandidateDossier = () => {
+    const qsHtml = (report.questions || []).map((q, i) => `<li><b>Q${i + 1}:</b> ${q}</li>`).join('');
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>8x.lens Dossier - ${report.owner}/${report.title}</title>
+<style>body{font-family:Inter,Arial,sans-serif;margin:36px;color:#0f172a;}h1{margin-bottom:4px;}
+.badge{display:inline-block;padding:4px 10px;border-radius:6px;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:12px;}
+.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:16px 0;}</style></head><body>
+<span class="badge">${report.badge} • ${report.score}/100</span>
+<h1>${report.owner}/${report.title}</h1>
+<p><a href="${report.url}">${report.url}</a></p>
+<div class="box"><h3>Commit &amp; Test Signal</h3><p>${report.cadenceLabel} | ${report.testsLabel}</p><p>${report.cadenceNote}</p></div>
+<div class="box"><h3>Architecture Summary</h3><p>${report.summary}</p></div>
+<div class="box"><h3>3 Repo-Specific Interview Questions</h3><ol>${qsHtml}</ol></div>
+</body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `8xlens-${report.title}-dossier.html`;
+    a.click();
+    showToast(`Exported 8xlens-${report.title}-dossier.html!`);
+  };
+
   const handleAddToShortlist = async () => {
     const entry = {
       id: `${report.owner}/${report.title}`,
@@ -447,6 +468,12 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={exportCandidateDossier}
+                  className="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-200 flex items-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" /> Export Dossier
+                </button>
                 <button
                   onClick={handleAddToShortlist}
                   className="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-900 border border-slate-700 hover:border-emerald-400 text-emerald-300 flex items-center gap-1.5"

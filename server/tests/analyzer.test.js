@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { computeOwnershipScore, parseGitHubRepoUrl } from '../services/analyzer.js';
 import { generateGroundedInsights } from '../services/llm.js';
+import {
+  addToShortlist,
+  getShortlist,
+  getWorkspaceUsage,
+  incrementWorkspaceUsage,
+  removeFromShortlist,
+  upgradeWorkspacePlan,
+} from '../services/store.js';
 
 test('parseGitHubRepoUrl handles standard, .git, and shorthand URLs', () => {
   assert.deepEqual(parseGitHubRepoUrl('https://github.com/gurusaiss/Skill-AI'), {
@@ -59,4 +67,24 @@ test('generateGroundedInsights returns 3 repo-specific questions in deterministi
 
   if (prevGroq) process.env.GROQ_API_KEY = prevGroq;
   if (prevGem) process.env.GEMINI_API_KEY = prevGem;
+});
+
+test('workspace usage, upgrade, and shortlist persistence work cleanly', () => {
+  const wsId = `test_ws_${Date.now()}`;
+  const u0 = getWorkspaceUsage(wsId);
+  assert.equal(u0.checksUsed, 0);
+  assert.equal(u0.plan, 'free');
+
+  const u1 = incrementWorkspaceUsage(wsId);
+  assert.equal(u1.checksUsed, 1);
+
+  const up = upgradeWorkspacePlan(wsId, 'team');
+  assert.equal(up.plan, 'team');
+  assert.equal(up.limit, 50);
+
+  const testId = `test-owner/test-repo-${Date.now()}`;
+  addToShortlist({ id: testId, candidate: 'Test Builder', repo: testId, score: 90, cadence: '10 commits', tests: '5 tests' });
+  assert.ok(getShortlist().some((x) => x.id === testId));
+  removeFromShortlist(testId);
+  assert.ok(!getShortlist().some((x) => x.id === testId));
 });
