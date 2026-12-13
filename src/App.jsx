@@ -48,6 +48,7 @@ export default function App() {
   const [scanStep, setScanStep] = useState(1);
   const [errorMsg, setErrorMsg] = useState('');
   const [toast, setToast] = useState('');
+  const [checkContext, setCheckContext] = useState('');
 
   const wsHeaders = { 'Content-Type': 'application/json', 'x-workspace-id': getWorkspaceId() };
 
@@ -68,8 +69,12 @@ export default function App() {
       .then((d) => { if (d?.shortlist) setShortlist(d.shortlist); })
       .catch(() => {});
 
-    // Deep link support: ?card=owner/repo
+    // Deep link support: ?card=owner/repo or ?check=company-role
     const params = new URLSearchParams(window.location.search);
+    const checkParam = params.get('check');
+    if (checkParam) {
+      setCheckContext(checkParam.replace(/[-_]+/g, ' ').toUpperCase());
+    }
     const cardParam = params.get('card');
     if (cardParam && cardParam.includes('/')) {
       const [owner, repo] = cardParam.split('/');
@@ -297,6 +302,11 @@ export default function App() {
         {screen === 'landing' && (
           <div className="space-y-10">
             <div className="text-center max-w-3xl mx-auto pt-4">
+              {checkContext && (
+                <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-200 border border-sky-400/40">
+                  <ShieldCheck className="w-4 h-4 text-sky-400" /> HIRING VERIFICATION INVITE: {checkContext}
+                </div>
+              )}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mb-5">
                 <Sparkles className="w-3.5 h-3.5" /> NO SIGNUP REQUIRED • LIVE GITHUB API + &lt;30s VERIFICATION
               </div>
@@ -631,12 +641,24 @@ export default function App() {
                 <h2 className="text-2xl font-extrabold">Founder Shortlist — AI Backend Engineer</h2>
                 <p className="text-sm text-slate-400">Persisted applicants ranked by verified commit ownership &amp; test hygiene</p>
               </div>
-              <button
-                onClick={() => (isPaid ? exportShortlistCsv() : openUpgrade(false))}
-                className="px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
-              >
-                <Download className="w-4 h-4" /> {isPaid ? 'Export Shortlist (CSV)' : 'Export Shortlist ($99/mo)'}
-              </button>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button
+                  onClick={() => {
+                    const link = `${window.location.origin}/?check=acme-backend-eng`;
+                    navigator.clipboard?.writeText(link);
+                    showToast(`Copied candidate check link: ${link}`);
+                  }}
+                  className="px-4 py-2 rounded-xl font-bold text-sm bg-slate-900 border border-slate-700 hover:border-sky-400 text-sky-300"
+                >
+                  Copy Candidate Check Link
+                </button>
+                <button
+                  onClick={() => (isPaid ? exportShortlistCsv() : openUpgrade(false))}
+                  className="px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" /> {isPaid ? 'Export Shortlist (CSV)' : 'Export Shortlist ($99/mo)'}
+                </button>
+              </div>
             </div>
 
             <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
