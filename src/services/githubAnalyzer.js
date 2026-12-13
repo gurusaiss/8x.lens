@@ -86,14 +86,14 @@ function buildSparkline(commits) {
   return buckets.map(v => Math.max(8, Math.round((v / maxVal) * 95)));
 }
 
-export async function analyzeGitHubRepo(inputUrl) {
+export async function analyzeGitHubRepo(inputUrl, userToken = '') {
   const parsed = parseGitHubRepoUrl(inputUrl);
   if (!parsed) {
     throw new Error('Enter a valid GitHub repository URL (e.g. https://github.com/owner/repo).');
   }
 
   const headers = { Accept: 'application/vnd.github+json' };
-  const token = import.meta.env?.VITE_GITHUB_TOKEN;
+  const token = (userToken || import.meta.env?.VITE_GITHUB_TOKEN || '').trim();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });

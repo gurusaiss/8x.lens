@@ -9,7 +9,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing repository URL.' });
   }
   try {
-    const report = await analyzeRepoServer(url);
+    const userToken = String(req.headers['x-github-token'] || '').trim();
+    const report = await analyzeRepoServer(url, userToken);
     return res.status(200).json({
       report,
       usage: { checksUsed: 1, plan: 'free', limit: 3 },

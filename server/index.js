@@ -66,7 +66,8 @@ app.post('/api/analyze', async (req, res) => {
   }
 
   try {
-    const report = await analyzeRepoServer(url);
+    const userToken = String(req.headers['x-github-token'] || '').trim();
+    const report = await analyzeRepoServer(url, userToken);
     saveReport(report);
     const updatedUsage = incrementWorkspaceUsage(wsId);
     res.json({ report, usage: updatedUsage });

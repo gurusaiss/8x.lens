@@ -49,8 +49,15 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [toast, setToast] = useState('');
   const [checkContext, setCheckContext] = useState('');
+  const [ghToken, setGhToken] = useState('');
+  const [showTokenBox, setShowTokenBox] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
-  const wsHeaders = { 'Content-Type': 'application/json', 'x-workspace-id': getWorkspaceId() };
+  const wsHeaders = {
+    'Content-Type': 'application/json',
+    'x-workspace-id': getWorkspaceId(),
+    ...(ghToken ? { 'x-github-token': ghToken } : {}),
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -153,7 +160,7 @@ export default function App() {
           }
         }
         if (!apiHandled) {
-          result = await analyzeGitHubRepo(repoInput);
+          result = await analyzeGitHubRepo(repoInput, ghToken);
           setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
         }
       }
@@ -376,7 +383,24 @@ export default function App() {
                 >
                   1-Shot AI Boilerplate Dump
                 </button>
+                <button
+                  onClick={() => setShowTokenBox((v) => !v)}
+                  className="ml-auto px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-sky-400/50 text-slate-400 font-semibold transition"
+                >
+                  {showTokenBox ? 'Hide Private Repo Token' : 'Private Repo? Add Token'}
+                </button>
               </div>
+              {showTokenBox && (
+                <div className="mt-3 pt-3 border-t border-slate-800">
+                  <input
+                    type="password"
+                    value={ghToken}
+                    onChange={(e) => setGhToken(e.target.value)}
+                    placeholder="Optional GitHub PAT (ghp_...) for private repos & 5,000 req/hr (session-only)"
+                    className="w-full bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-slate-200 font-mono text-xs"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid md:grid-cols-3 gap-5 pt-2">
@@ -669,6 +693,14 @@ export default function App() {
                 <p className="text-sm text-slate-400">Persisted applicants ranked by verified commit ownership &amp; test hygiene</p>
               </div>
               <div className="flex items-center gap-2.5 flex-wrap">
+                {shortlist.length >= 2 && (
+                  <button
+                    onClick={() => setCompareOpen((v) => !v)}
+                    className="px-4 py-2 rounded-xl font-bold text-sm bg-slate-900 border border-slate-700 hover:border-emerald-400 text-emerald-300"
+                  >
+                    {compareOpen ? 'Hide Comparison' : 'Compare Top 2'}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     const link = `${window.location.origin}/?check=acme-backend-eng`;
@@ -687,6 +719,25 @@ export default function App() {
                 </button>
               </div>
             </div>
+
+            {compareOpen && shortlist.length >= 2 && (
+              <div className="grid md:grid-cols-2 gap-4">
+                {shortlist.slice(0, 2).map((c, idx) => (
+                  <div key={c.id} className="card-3d glass-panel border border-sky-500/40 rounded-2xl p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase text-sky-400">Rank #{idx + 1} Candidate</span>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">{c.score} / 100</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold mt-2">{c.candidate}</h3>
+                    <p className="text-xs font-mono text-slate-400">{c.repo}</p>
+                    <div className="mt-3 pt-3 border-t border-slate-800 text-sm text-slate-300 space-y-1">
+                      <div>Commit Pattern: <b>{c.cadence}</b></div>
+                      <div>Tests &amp; CI: <b>{c.tests}</b></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
