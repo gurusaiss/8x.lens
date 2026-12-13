@@ -852,6 +852,21 @@ export default function App() {
           {toast}
         </div>
       )}
+
+      <footer className="max-w-6xl mx-auto px-5 py-6 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <span>8x.lens • Verified Engineering Signal</span>
+        <button
+          onClick={() => {
+            localStorage.removeItem('8xlens_ws_id');
+            setUsage({ checksUsed: 0, plan: 'free', limit: 3 });
+            setScreen('landing');
+            showToast('Demo session reset (0 / 3 free checks)');
+          }}
+          className="hover:text-slate-300 underline"
+        >
+          Reset Demo Session
+        </button>
+      </footer>
     </div>
   );
 }
