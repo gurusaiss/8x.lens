@@ -103,13 +103,17 @@ export async function analyzeGitHubRepo(inputUrl, userToken = '') {
   }
   const repoMeta = await repoRes.json();
 
-  const [commitsRes, treeRes] = await Promise.all([
-    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=40`, { headers }),
+  const [commitsRes, treeRes, langsRes, contribRes] = await Promise.all([
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=50`, { headers }),
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${repoMeta.default_branch || 'main'}?recursive=1`, { headers }),
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/languages`, { headers }),
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contributors?per_page=5`, { headers }),
   ]);
 
   const commits = commitsRes.ok ? await commitsRes.json() : [];
   const treeJson = treeRes.ok ? await treeRes.json() : { tree: [] };
+  const langsJson = langsRes.ok ? await langsRes.json() : {};
+  const contribJson = contribRes.ok ? await contribRes.json() : [];
   const files = (treeJson.tree || []).filter(t => t.type === 'blob').map(t => t.path);
 
   const uniqueDays = new Set(
@@ -134,17 +138,28 @@ export async function analyzeGitHubRepo(inputUrl, userToken = '') {
       : 'LOW OWNERSHIP / 1-SHOT RISK';
 
   const keyFiles = files
-    .filter(f => /\.(js|ts|jsx|tsx|py|go|rs|java)$/i.test(f) && !f.includes('node_modules'))
+    .filter(
+      f =>
+        /\.(js|ts|jsx|tsx|py|go|rs|java)$/i.test(f) &&
+        !f.includes('node_modules') &&
+        !/(config|setup|eslint|prettier)\./i.test(f)
+    )
+    .sort((a, b) => {
+      const aCore = /(src|server|api|app|lib|agent|services)\//i.test(a) ? 0 : 1;
+      const bCore = /(src|server|api|app|lib|agent|services)\//i.test(b) ? 0 : 1;
+      return aCore - bCore;
+    })
     .slice(0, 4);
 
-  const lang = repoMeta.language || 'TypeScript / Python';
+  const langList = Object.keys(langsJson);
+  const lang = repoMeta.language || langList[0] || 'Code';
   const topFile = keyFiles[0] || 'the core entry module';
   const secondFile = keyFiles[1] || 'the API/service layer';
   const lastCommitMsg = commits[0]?.commit?.message?.split('\n')[0] || 'latest changes';
 
   const questions = [
     `In ${topFile}, what architectural trade-off did you make, and what breaks first at 10x scale?`,
-    `Your latest commit ("${lastCommitMsg.slice(0, 55)}") modified the ${lang} codebase—how did you verify it didn't introduce regressions?`,
+    `Your latest commit ("${lastCommitMsg.slice(0, 55)}") modified ${parsed.repo}—how did you verify it didn't introduce regressions?`,
     testFiles.length
       ? `Looking at ${testFiles[0]}, what real-world failure mode were you trying to catch, and what's still untested?`
       : `There are no automated tests detected in ${parsed.repo}—how would you test ${secondFile} deterministically?`,
@@ -159,6 +174,12 @@ export async function analyzeGitHubRepo(inputUrl, userToken = '') {
     badge,
     verdict,
     score,
+    stars: repoMeta.stargazers_count || 0,
+    forks: repoMeta.forks_count || 0,
+    filesCount: files.length,
+    contributors: Array.isArray(contribJson)
+      ? contribJson.slice(0, 4).map(u => ({ login: u.login, contributions: u.contributions }))
+      : [],
     summary: repoMeta.description || `${lang} repository with ${files.length} indexed files and ${commits.length} analyzed commits.`,
     commitsCount: commits.length,
     activeDays: uniqueDays.size || 1,
@@ -169,12 +190,17 @@ export async function analyzeGitHubRepo(inputUrl, userToken = '') {
     sparkline: buildSparkline(commits),
     cadenceNote:
       uniqueDays.size >= 3
-        ? `Commits span ${uniqueDays.size} distinct days—consistent with iterative debugging and incremental feature delivery.`
-        : `All ${commits.length} commit(s) landed in ${uniqueDays.size || 1} day(s)—recommend probing author ownership live.`,
-    languages: [lang, ...(ciDetected ? ['GitHub CI'] : []), ...(testFiles.length ? ['Tested'] : [])],
+        ? `Commits span ${uniqueDays.size} distinct days across ${files.length} files—consistent with iterative debugging and incremental feature delivery.`
+        : `All ${commits.length} commit(s) landed in ${uniqueDays.size || 1} day(s) across ${files.length} files—recommend probing author ownership live.`,
+    languages: [
+      ...(langList.length ? langList.slice(0, 4) : [lang]),
+      ...(ciDetected ? ['GitHub CI'] : []),
+      ...(testFiles.length ? ['Tested'] : []),
+    ],
     keyFiles,
     recentCommits: commits.slice(0, 4).map(c => ({
       msg: (c.commit?.message || '').split('\n')[0].slice(0, 68),
+      author: c.commit?.author?.name || parsed.owner,
       date: (c.commit?.author?.date || '').slice(0, 10),
     })),
     questions,

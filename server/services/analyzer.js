@@ -43,13 +43,17 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
   }
   const repoMeta = await repoRes.json();
 
-  const [commitsRes, treeRes] = await Promise.all([
+  const [commitsRes, treeRes, langsRes, contribRes] = await Promise.all([
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=50`, { headers }),
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${repoMeta.default_branch || 'main'}?recursive=1`, { headers }),
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/languages`, { headers }),
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contributors?per_page=5`, { headers }),
   ]);
 
   const commits = commitsRes.ok ? await commitsRes.json() : [];
   const treeJson = treeRes.ok ? await treeRes.json() : { tree: [] };
+  const langsJson = langsRes.ok ? await langsRes.json() : {};
+  const contribJson = contribRes.ok ? await contribRes.json() : [];
   const files = (treeJson.tree || []).filter((t) => t.type === 'blob').map((t) => t.path);
 
   const uniqueDays = new Set(commits.map((c) => (c.commit?.author?.date || '').slice(0, 10)).filter(Boolean));
@@ -75,11 +79,22 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
       : 'LOW OWNERSHIP / 1-SHOT RISK';
 
   const keyFiles = files
-    .filter((f) => /\.(js|ts|jsx|tsx|py|go|rs|java)$/i.test(f) && !f.includes('node_modules'))
+    .filter(
+      (f) =>
+        /\.(js|ts|jsx|tsx|py|go|rs|java)$/i.test(f) &&
+        !f.includes('node_modules') &&
+        !/(config|setup|eslint|prettier)\./i.test(f)
+    )
+    .sort((a, b) => {
+      const aCore = /(src|server|api|app|lib|agent|services)\//i.test(a) ? 0 : 1;
+      const bCore = /(src|server|api|app|lib|agent|services)\//i.test(b) ? 0 : 1;
+      return aCore - bCore;
+    })
     .slice(0, 6);
 
   const commitMessages = commits.map((c) => (c.commit?.message || '').split('\n')[0]).filter(Boolean);
-  const lang = repoMeta.language || 'TypeScript / Python';
+  const langList = Object.keys(langsJson);
+  const lang = repoMeta.language || langList[0] || 'Code';
 
   const aiInsights = await generateGroundedInsights({
     repoName: repoMeta.name,
@@ -100,6 +115,12 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
     badge,
     verdict,
     score,
+    stars: repoMeta.stargazers_count || 0,
+    forks: repoMeta.forks_count || 0,
+    filesCount: files.length,
+    contributors: Array.isArray(contribJson)
+      ? contribJson.slice(0, 4).map((u) => ({ login: u.login, contributions: u.contributions }))
+      : [],
     summary: aiInsights.summary,
     commitsCount: commits.length,
     activeDays: uniqueDays.size || 1,
@@ -110,12 +131,17 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
     sparkline: buildSparkline(commits),
     cadenceNote:
       uniqueDays.size >= 3
-        ? `Commits span ${uniqueDays.size} distinct days—consistent with iterative debugging and incremental delivery.`
-        : `All ${commits.length} commit(s) landed in ${uniqueDays.size || 1} day(s)—recommend probing ownership in interview.`,
-    languages: [lang, ...(ciDetected ? ['GitHub CI'] : []), ...(testFiles.length ? ['Tested'] : [])],
+        ? `Commits span ${uniqueDays.size} distinct days across ${files.length} files—consistent with iterative debugging and delivery.`
+        : `All ${commits.length} commit(s) landed in ${uniqueDays.size || 1} day(s) across ${files.length} files—recommend probing ownership live.`,
+    languages: [
+      ...(langList.length ? langList.slice(0, 4) : [lang]),
+      ...(ciDetected ? ['GitHub CI'] : []),
+      ...(testFiles.length ? ['Tested'] : []),
+    ],
     keyFiles: keyFiles.slice(0, 4),
     recentCommits: commits.slice(0, 5).map((c) => ({
       msg: (c.commit?.message || '').split('\n')[0].slice(0, 72),
+      author: c.commit?.author?.name || parsed.owner,
       date: (c.commit?.author?.date || '').slice(0, 10),
     })),
     questions: aiInsights.questions,

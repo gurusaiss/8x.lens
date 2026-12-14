@@ -120,11 +120,13 @@ export default function App() {
 
     try {
       let result;
+      let targetUrl = repoInput;
       if (mode === 'real') {
-        result = PRESET_REPORTS.real;
-        setRepoInput(result.url);
-        setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
-      } else if (mode === 'dump') {
+        targetUrl = PRESET_REPORTS.real.url;
+        setRepoInput(targetUrl);
+      }
+
+      if (mode === 'dump') {
         result = PRESET_REPORTS.dump;
         setRepoInput(result.url);
         setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
@@ -135,7 +137,7 @@ export default function App() {
           const apiRes = await fetch('/api/analyze', {
             method: 'POST',
             headers: wsHeaders,
-            body: JSON.stringify({ url: repoInput }),
+            body: JSON.stringify({ url: targetUrl }),
           });
           if (apiRes.status === 402) {
             clearTimeout(t1);
@@ -160,7 +162,7 @@ export default function App() {
           }
         }
         if (!apiHandled) {
-          result = await analyzeGitHubRepo(repoInput, ghToken);
+          result = await analyzeGitHubRepo(targetUrl, ghToken);
           setUsage((u) => ({ ...u, checksUsed: u.checksUsed + 1 }));
         }
       }
@@ -576,6 +578,18 @@ export default function App() {
                   <div className="glass-panel border border-slate-800 rounded-2xl p-5">
                     <div className="text-xs font-bold uppercase text-slate-400 mb-2">Architecture &amp; Key Files</div>
                     <p className="text-sm text-slate-200 leading-relaxed">{report.summary}</p>
+                    {(report.filesCount || report.stars !== undefined) && (
+                      <div className="mt-2.5 flex flex-wrap gap-3 text-xs font-mono text-slate-400">
+                        {report.filesCount !== undefined && <span>Files: <b className="text-slate-200">{report.filesCount}</b></span>}
+                        {report.stars !== undefined && <span>Stars: <b className="text-slate-200">{report.stars}</b></span>}
+                        {report.forks !== undefined && <span>Forks: <b className="text-slate-200">{report.forks}</b></span>}
+                      </div>
+                    )}
+                    {report.contributors?.length > 0 && (
+                      <div className="mt-2 text-xs text-slate-400">
+                        Top Contributors: {report.contributors.map((u) => `${u.login} (${u.contributions})`).join(', ')}
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-2 mt-3">
                       {report.languages.map((tag) => (
                         <span key={tag} className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 border border-slate-700 text-sky-300">
@@ -771,7 +785,7 @@ export default function App() {
                         <button
                           onClick={() => {
                             setRepoInput(row.url);
-                            runAnalysis(row.repo.includes('takehome-api') ? 'dump' : row.repo.includes('Skill-AI') ? 'real' : 'custom');
+                            runAnalysis(row.repo.includes('takehome-api') ? 'dump' : 'custom');
                           }}
                           className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-sky-500 hover:text-slate-950 transition"
                         >
