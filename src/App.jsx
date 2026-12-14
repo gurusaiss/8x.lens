@@ -377,7 +377,10 @@ export default function App() {
   const shareableCardUrl = `${window.location.origin}/?card=${report.owner}/${report.title}`;
 
   return (
-    <div className="min-h-screen bg-[#0b0b0c] text-[#f5f3ef] overflow-x-hidden">
+    <div
+      className="min-h-screen flex flex-col bg-[#0b0b0c] text-[#f5f3ef] overflow-x-hidden"
+      style={{ backgroundImage: 'radial-gradient(55% 35% at 88% 0%, rgba(255, 122, 0, 0.08), transparent 70%)' }}
+    >
       <header className="sticky top-0 z-30 border-b border-[#2b251f] bg-[#0b0b0c]/95 backdrop-blur-md">
         <div className="w-full px-4 sm:px-8 lg:px-10 py-3 flex items-center justify-between gap-4 flex-wrap">
           <button onClick={() => setScreen('landing')} className="flex items-center gap-2.5 text-left">
@@ -391,13 +394,28 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#141210] border border-[#2b251f] text-zinc-300 tabular-nums">
-              {usage.plan === 'unlimited' || usage.limit === -1
-                ? '∞ UNLIMITED'
-                : isPaid
-                ? `${usage.plan.toUpperCase()} (${usage.billingCycle || 'monthly'}) • ${usage.checksUsed}/${usage.limit}`
-                : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
-            </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-[#141210] border border-[#2b251f] text-zinc-300 tabular-nums">
+              <span>
+                {usage.plan === 'unlimited' || usage.limit === -1
+                  ? '∞ UNLIMITED'
+                  : isPaid
+                  ? `${usage.plan.toUpperCase()} (${usage.billingCycle || 'monthly'}) • ${usage.checksUsed}/${usage.limit}`
+                  : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
+              </span>
+              <button
+                type="button"
+                title="Reset demo session"
+                onClick={() => {
+                  localStorage.removeItem('8xlens_ws_id');
+                  setUsage({ checksUsed: 0, plan: 'free', limit: 3 });
+                  setScreen('landing');
+                  showToast('Demo session reset (0 / 3 free checks)');
+                }}
+                className="text-zinc-500 hover:text-[#ffb01f] transition pl-1 border-l border-[#2b251f]"
+              >
+                Reset
+              </button>
+            </div>
             <button
               onClick={() => setScreen('landing')}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
@@ -449,7 +467,11 @@ export default function App() {
         </div>
       </header>
 
-      <main className="w-full px-4 sm:px-8 lg:px-10 py-7">
+      <main
+        className={`flex-1 w-full px-4 sm:px-8 lg:px-10 py-6 ${
+          screen === 'landing' || screen === 'scan' || screen === 'admin-login' ? 'flex flex-col justify-center' : ''
+        }`}
+      >
         {/* SCREEN 1: LANDING */}
         {screen === 'landing' && (
           <div className="space-y-8">
@@ -474,21 +496,27 @@ export default function App() {
                 </div>
 
                 <div className="surface-panel rounded-2xl p-4 sm:p-5">
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      runAnalysis('custom');
+                    }}
+                    className="flex flex-col sm:flex-row gap-3"
+                  >
                     <input
                       type="text"
                       value={repoInput}
                       onChange={(e) => setRepoInput(e.target.value)}
-                      placeholder="Paste any public GitHub repo URL (e.g. https://github.com/owner/repo)"
+                      placeholder="Paste any public GitHub repo URL (e.g. https://github.com/expressjs/express)"
                       className="flex-1 bg-[#0b0b0c] border border-[#2b251f] focus:border-[#ffb01f] outline-none rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm placeholder:text-zinc-600"
                     />
                     <button
-                      onClick={() => runAnalysis('custom')}
+                      type="submit"
                       className="px-6 py-3 rounded-xl font-bold bg-gradient-to-r from-[#ffb01f] to-[#ff7a00] hover:brightness-105 text-[#0b0b0c] transition flex items-center justify-center gap-2 whitespace-nowrap"
                     >
                       Analyze Repo <ArrowRight className="w-4 h-4" />
                     </button>
-                  </div>
+                  </form>
 
                   {errorMsg && (
                     <div className="mt-3 text-sm text-[#fb2c36] bg-[#fb2c36]/10 border border-[#fb2c36]/30 rounded-lg px-3 py-2">
@@ -718,7 +746,13 @@ export default function App() {
                     <div className="text-3xl font-bold tabular-nums mt-1 text-white">
                       {report.score} <span className="text-base font-normal text-zinc-500">/ 100</span>
                     </div>
-                    <div className={`text-xs font-medium mt-1.5 ${report.verdict === 'risk' ? 'text-[#fb2c36]' : 'text-[#3ac530]'}`}>
+                    <div className="w-full h-1.5 bg-[#0b0b0c] rounded-full mt-2.5 overflow-hidden border border-[#2b251f]">
+                      <div
+                        style={{ width: `${report.score}%` }}
+                        className={`h-full rounded-full ${report.verdict === 'risk' ? 'bg-[#fb2c36]' : 'bg-[#3ac530]'}`}
+                      />
+                    </div>
+                    <div className={`text-xs font-medium mt-2 ${report.verdict === 'risk' ? 'text-[#fb2c36]' : 'text-[#3ac530]'}`}>
                       {report.verdict === 'risk' ? 'High boilerplate / bulk dump risk' : 'Iterative author ownership verified'}
                     </div>
                   </div>
@@ -752,7 +786,11 @@ export default function App() {
                         />
                       ))}
                     </div>
-                    <p className="text-sm text-zinc-300 mt-4 leading-relaxed">{report.cadenceNote}</p>
+                    <div className="flex justify-between text-[10px] font-mono text-zinc-500 mt-1.5">
+                      <span>Older commits</span>
+                      <span>Latest commits</span>
+                    </div>
+                    <p className="text-sm text-zinc-300 mt-3 leading-relaxed">{report.cadenceNote}</p>
                     {report.recentCommits?.length > 0 && (
                       <div className="mt-4 pt-3 border-t border-zinc-800 space-y-2">
                         <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Recent Commits</div>
@@ -812,9 +850,23 @@ export default function App() {
                   </div>
                   <div className="grid lg:grid-cols-3 gap-3">
                     {report.questions.map((q, idx) => (
-                      <div key={idx} className="bg-[#0b0b0c] border border-[#2b251f] border-t-2 border-t-[#ff7a00] rounded-xl p-4 text-sm text-zinc-200 leading-relaxed">
-                        <div className="text-[11px] font-mono text-[#ffb01f] mb-1.5">QUESTION 0{idx + 1}</div>
-                        {q}
+                      <div key={idx} className="bg-[#0b0b0c] border border-[#2b251f] border-t-2 border-t-[#ff7a00] rounded-xl p-4 text-sm text-zinc-200 leading-relaxed flex flex-col justify-between gap-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[11px] font-mono text-[#ffb01f]">QUESTION 0{idx + 1}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(q);
+                                showToast(`Copied Question 0${idx + 1}`);
+                              }}
+                              className="text-[11px] font-mono text-zinc-500 hover:text-[#ffd465] transition flex items-center gap-1"
+                            >
+                              <Copy className="w-3 h-3" /> Copy
+                            </button>
+                          </div>
+                          {q}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1391,26 +1443,6 @@ export default function App() {
           {toast}
         </div>
       )}
-
-      <footer className="w-full px-4 sm:px-8 lg:px-10 py-6 border-t border-[#2b251f] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
-        <span>8x.lens • Verified Engineering Signal for 8x.careers</span>
-        <div className="flex items-center gap-4">
-          <button onClick={() => setScreen('brief')} className="hover:text-[#ffd465] underline">
-            Product &amp; Revenue Model
-          </button>
-          <button
-            onClick={() => {
-              localStorage.removeItem('8xlens_ws_id');
-              setUsage({ checksUsed: 0, plan: 'free', limit: 3 });
-              setScreen('landing');
-              showToast('Demo session reset (0 / 3 free checks)');
-            }}
-            className="hover:text-zinc-300 underline"
-          >
-            Reset Demo Session
-          </button>
-        </div>
-      </footer>
     </div>
   );
 }
