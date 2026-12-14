@@ -22,14 +22,28 @@ export function parseLastPageFromLinkHeader(linkHeader) {
 
 function buildSparkline(commits) {
   if (!commits.length) return [10, 10, 10, 10, 10, 10, 10, 10];
+  const times = commits
+    .map((c) => new Date(c.commit?.author?.date || '').getTime())
+    .filter((t) => Number.isFinite(t));
+  if (!times.length) return [10, 10, 10, 10, 10, 10, 10, 10];
+
+  const minT = Math.min(...times);
+  const maxT = Math.max(...times);
+  const span = maxT - minT;
   const buckets = new Array(8).fill(0);
-  const chronological = [...commits].reverse();
-  chronological.forEach((_, idx) => {
-    const b = Math.min(7, Math.floor((idx / chronological.length) * 8));
-    buckets[b] += 1;
-  });
+
+  if (span < 60 * 60 * 1000) {
+    // All commits happened within 1 hour -> single-burst spike
+    buckets[7] = times.length;
+  } else {
+    times.forEach((t) => {
+      const b = Math.min(7, Math.floor(((t - minT) / span) * 8));
+      buckets[b] += 1;
+    });
+  }
+
   const maxVal = Math.max(...buckets, 1);
-  return buckets.map((v) => Math.max(8, Math.round((v / maxVal) * 95)));
+  return buckets.map((v) => (v === 0 ? 6 : Math.max(12, Math.round((v / maxVal) * 95))));
 }
 
 export async function analyzeRepoServer(inputUrl, userToken = '') {

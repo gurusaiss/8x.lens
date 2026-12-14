@@ -5,9 +5,19 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin8X@1234';
 const ADMIN_TOKEN = '8xlens-admin-session-token';
 
 export default function handler(req, res) {
-  if (req.method === 'POST' && req.body?.action === 'login') {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '').trim();
+  let body = req.body || {};
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body || '{}');
+    } catch {
+      body = {};
+    }
+  }
+
+  const isLogin = req.method === 'POST' && (body.action === 'login' || (req.url || '').includes('/login'));
+  if (isLogin) {
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '').trim();
     if (email === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
       return res.status(200).json({ ok: true, token: ADMIN_TOKEN, email: ADMIN_EMAIL });
     }
@@ -23,7 +33,7 @@ export default function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { workspaceId, plan, billingCycle, resetUsage } = req.body || {};
+    const { workspaceId, plan, billingCycle, resetUsage } = body;
     if (!workspaceId || !plan) {
       return res.status(400).json({ error: 'workspaceId and plan are required.' });
     }
