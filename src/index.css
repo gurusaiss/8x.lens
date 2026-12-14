@@ -5,8 +5,8 @@
 @layer base {
   body {
     font-family: 'Figtree', system-ui, -apple-system, sans-serif;
-    background-color: #09090b;
-    color: #fafafa;
+    background-color: #0b0b0c;
+    color: #f5f3ef;
   }
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -21,16 +21,20 @@
     font-family: 'EB Garamond', Georgia, serif;
   }
   .surface-panel {
-    background-color: #111114;
-    border: 1px solid #27272a;
+    background-color: #141210;
+    border: 1px solid #2b251f;
   }
   .surface-card {
-    background-color: #111114;
-    border: 1px solid #27272a;
+    background-color: #141210;
+    border: 1px solid #2b251f;
     transition: border-color 0.18s ease, background-color 0.18s ease;
   }
   .surface-card:hover {
-    border-color: #3f3f46;
-    background-color: #141418;
+    border-color: rgba(255, 176, 31, 0.35);
+    background-color: #191613;
+  }
+  .roast-card {
+    background: radial-gradient(90% 80% at 100% 0%, rgba(255, 122, 0, 0.22), transparent 65%), #1a120d;
+    border: 1px solid rgba(255, 176, 31, 0.24);
   }
 }
