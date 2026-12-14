@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeOwnershipScore, parseGitHubRepoUrl } from '../services/analyzer.js';
+import { computeOwnershipScore, parseGitHubRepoUrl, parseLastPageFromLinkHeader } from '../services/analyzer.js';
 import { generateGroundedInsights } from '../services/llm.js';
 import {
   addToShortlist,
@@ -102,4 +102,11 @@ test('admin grantWorkspaceAccess supports monthly, yearly, and unlimited plans',
   assert.equal(unl.plan, 'unlimited');
   assert.equal(unl.limit, -1);
   assert.ok(listAllWorkspaces().some((w) => w.id === wsId));
+});
+
+test('parseLastPageFromLinkHeader extracts total commit count from GitHub Link header', () => {
+  const header = '<https://api.github.com/repositories/237159/commits?per_page=1&page=6186>; rel="last"';
+  assert.equal(parseLastPageFromLinkHeader(header), 6186);
+  assert.equal(parseLastPageFromLinkHeader(null), null);
+  assert.equal(parseLastPageFromLinkHeader('<https://api.github.com/x>; rel="next"'), null);
 });

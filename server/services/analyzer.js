@@ -14,6 +14,12 @@ export function computeOwnershipScore({ commitsCount, uniqueDaysCount, testFiles
   return Math.min(98, Math.max(15, commitScore + testScore + structureScore));
 }
 
+export function parseLastPageFromLinkHeader(linkHeader) {
+  if (!linkHeader) return null;
+  const m = linkHeader.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+  return m ? parseInt(m[1], 10) : null;
+}
+
 function buildSparkline(commits) {
   if (!commits.length) return [10, 10, 10, 10, 10, 10, 10, 10];
   const buckets = new Array(8).fill(0);
@@ -43,14 +49,16 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
   }
   const repoMeta = await repoRes.json();
 
-  const [commitsRes, treeRes, langsRes, contribRes] = await Promise.all([
+  const [commitsRes, countRes, treeRes, langsRes, contribRes] = await Promise.all([
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=50`, { headers }),
+    fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=1`, { headers }),
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${repoMeta.default_branch || 'main'}?recursive=1`, { headers }),
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/languages`, { headers }),
     fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contributors?per_page=5`, { headers }),
   ]);
 
   const commits = commitsRes.ok ? await commitsRes.json() : [];
+  const totalCommits = parseLastPageFromLinkHeader(countRes.headers?.get?.('link')) || commits.length;
   const treeJson = treeRes.ok ? await treeRes.json() : { tree: [] };
   const langsJson = langsRes.ok ? await langsRes.json() : {};
   const contribJson = contribRes.ok ? await contribRes.json() : [];
@@ -122,9 +130,9 @@ export async function analyzeRepoServer(inputUrl, userToken = '') {
       ? contribJson.slice(0, 4).map((u) => ({ login: u.login, contributions: u.contributions }))
       : [],
     summary: aiInsights.summary,
-    commitsCount: commits.length,
+    commitsCount: totalCommits,
     activeDays: uniqueDays.size || 1,
-    cadenceLabel: `${commits.length} commits across ${uniqueDays.size || 1} day(s)`,
+    cadenceLabel: `${totalCommits.toLocaleString()} total commits (${uniqueDays.size || 1} recent active days)`,
     testsCount: testFiles.length,
     ciDetected,
     testsLabel: `${testFiles.length} test file(s)${ciDetected ? ' + GitHub Actions CI' : ''}`,

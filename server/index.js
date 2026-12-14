@@ -118,8 +118,8 @@ app.post('/api/checkout', (req, res) => {
 });
 
 // Admin Portal Endpoints
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@8xlens.dev';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin8x#2026';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@8x.com';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin8X@1234';
 const ADMIN_TOKEN = '8xlens-admin-session-token';
 
 function requireAdmin(req, res, next) {

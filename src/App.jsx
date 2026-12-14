@@ -55,7 +55,7 @@ export default function App() {
 
   // Admin Portal State
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('8xlens_admin_token') || '');
-  const [adminEmail, setAdminEmail] = useState('admin@8xlens.dev');
+  const [adminEmail, setAdminEmail] = useState('admin@8x.com');
   const [adminPassword, setAdminPassword] = useState('');
   const [adminError, setAdminError] = useState('');
   const [adminWorkspaces, setAdminWorkspaces] = useState([]);
@@ -333,7 +333,7 @@ export default function App() {
     } catch {
       // Static fallback when Express isn't running
     }
-    if (adminEmail.trim() === 'admin@8xlens.dev' && adminPassword === 'Admin8x#2026') {
+    if (adminEmail.trim() === 'admin@8x.com' && adminPassword === 'admin8X@1234') {
       const tok = '8xlens-admin-session-token';
       sessionStorage.setItem('8xlens_admin_token', tok);
       setAdminToken(tok);
@@ -974,7 +974,7 @@ export default function App() {
                 Sign In to Admin Portal
               </button>
               <div className="text-xs text-slate-500 pt-1">
-                Default demo credentials: <code>admin@8xlens.dev</code> / <code>Admin8x#2026</code>
+                Default demo credentials: <code>admin@8x.com</code> / <code>admin8X@1234</code>
               </div>
             </form>
           </div>
