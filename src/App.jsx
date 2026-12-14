@@ -315,7 +315,7 @@ export default function App() {
       const r = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: adminEmail.trim(), password: adminPassword, action: 'login' }),
+        body: JSON.stringify({ email: adminEmail.trim().toLowerCase(), password: adminPassword.trim(), action: 'login' }),
       });
       if (r.ok) {
         const data = await r.json();
@@ -333,7 +333,7 @@ export default function App() {
     } catch {
       // Static fallback when Express isn't running
     }
-    if (adminEmail.trim() === 'admin@8x.com' && adminPassword === 'admin8X@1234') {
+    if (adminEmail.trim().toLowerCase() === 'admin@8x.com' && adminPassword.trim() === 'admin8X@1234') {
       const tok = '8xlens-admin-session-token';
       sessionStorage.setItem('8xlens_admin_token', tok);
       setAdminToken(tok);

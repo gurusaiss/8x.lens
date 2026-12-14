@@ -6,8 +6,9 @@ const ADMIN_TOKEN = '8xlens-admin-session-token';
 
 export default function handler(req, res) {
   if (req.method === 'POST' && req.body?.action === 'login') {
-    const { email, password } = req.body || {};
-    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '').trim();
+    if (email === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
       return res.status(200).json({ ok: true, token: ADMIN_TOKEN, email: ADMIN_EMAIL });
     }
     return res.status(401).json({ error: 'Invalid admin credentials.' });
