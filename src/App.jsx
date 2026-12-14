@@ -53,6 +53,17 @@ export default function App() {
   const [showTokenBox, setShowTokenBox] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
 
+  // Admin Portal State
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('8xlens_admin_token') || '');
+  const [adminEmail, setAdminEmail] = useState('admin@8xlens.dev');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [adminWorkspaces, setAdminWorkspaces] = useState([]);
+  const [grantTarget, setGrantTarget] = useState('');
+  const [grantPlan, setGrantPlan] = useState('unlimited');
+  const [grantCycle, setGrantCycle] = useState('yearly');
+  const [grantReset, setGrantReset] = useState(true);
+
   const wsHeaders = {
     'Content-Type': 'application/json',
     'x-workspace-id': getWorkspaceId(),
@@ -76,8 +87,12 @@ export default function App() {
       .then((d) => { if (d?.shortlist) setShortlist(d.shortlist); })
       .catch(() => {});
 
-    // Deep link support: ?card=owner/repo or ?check=company-role
+    // Deep link support: ?card=owner/repo, ?check=company-role, or ?admin=1 / /admin
     const params = new URLSearchParams(window.location.search);
+    if (params.get('admin') === '1' || window.location.pathname === '/admin') {
+      const savedAdmin = sessionStorage.getItem('8xlens_admin_token');
+      setScreen(savedAdmin ? 'admin' : 'admin-login');
+    }
     const checkParam = params.get('check');
     if (checkParam) {
       setCheckContext(checkParam.replace(/[-_]+/g, ' ').toUpperCase());
@@ -279,6 +294,87 @@ export default function App() {
     setPaywallOpen(true);
   };
 
+  const loadAdminWorkspaces = async (tok = adminToken) => {
+    try {
+      const r = await fetch('/api/admin/workspaces', { headers: { 'x-admin-token': tok } });
+      if (r.ok) {
+        const data = await r.json();
+        setAdminWorkspaces(data.workspaces || []);
+        return;
+      }
+    } catch {
+      // Static fallback
+    }
+    setAdminWorkspaces([{ id: getWorkspaceId(), ...usage }]);
+  };
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAdminError('');
+    try {
+      const r = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: adminEmail.trim(), password: adminPassword, action: 'login' }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        sessionStorage.setItem('8xlens_admin_token', data.token);
+        setAdminToken(data.token);
+        await loadAdminWorkspaces(data.token);
+        setScreen('admin');
+        showToast('Signed in to Admin Portal');
+        return;
+      }
+      if (r.status === 401) {
+        setAdminError('Invalid admin email or password.');
+        return;
+      }
+    } catch {
+      // Static fallback when Express isn't running
+    }
+    if (adminEmail.trim() === 'admin@8xlens.dev' && adminPassword === 'Admin8x#2026') {
+      const tok = '8xlens-admin-session-token';
+      sessionStorage.setItem('8xlens_admin_token', tok);
+      setAdminToken(tok);
+      setAdminWorkspaces([{ id: getWorkspaceId(), ...usage }]);
+      setScreen('admin');
+      showToast('Signed in to Admin Portal');
+    } else {
+      setAdminError('Invalid admin email or password.');
+    }
+  };
+
+  const handleAdminGrant = async (wsId, plan, cycle, reset = false) => {
+    const target = (wsId || getWorkspaceId()).trim();
+    try {
+      const r = await fetch('/api/admin/grant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ workspaceId: target, plan, billingCycle: cycle, resetUsage: reset }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setAdminWorkspaces(data.workspaces || []);
+        if (target === getWorkspaceId()) {
+          setUsage(data.workspace);
+        }
+        showToast(`Granted ${plan.toUpperCase()} (${cycle}) to ${target}`);
+        return;
+      }
+    } catch {
+      // Static fallback
+    }
+    const limit = plan === 'unlimited' ? -1 : plan === 'agency' ? (cycle === 'yearly' ? 3000 : 250) : plan === 'team' ? (cycle === 'yearly' ? 600 : 50) : 3;
+    const updated = { id: target, checksUsed: reset ? 0 : usage.checksUsed, plan, billingCycle: plan === 'unlimited' ? 'unlimited' : cycle, limit };
+    setAdminWorkspaces((prev) => {
+      const exists = prev.some((w) => w.id === target);
+      return exists ? prev.map((w) => (w.id === target ? updated : w)) : [updated, ...prev];
+    });
+    if (target === getWorkspaceId()) setUsage(updated);
+    showToast(`Granted ${plan.toUpperCase()} (${cycle}) to ${target}`);
+  };
+
   const shareableCardUrl = `${window.location.origin}/?card=${report.owner}/${report.title}`;
 
   return (
@@ -299,7 +395,11 @@ export default function App() {
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">
-              {isPaid ? `${usage.plan.toUpperCase()} • ${usage.checksUsed}/${usage.limit}` : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
+              {usage.plan === 'unlimited' || usage.limit === -1
+                ? '∞ UNLIMITED ACCESS'
+                : isPaid
+                ? `${usage.plan.toUpperCase()} (${usage.billingCycle || 'monthly'}) • ${usage.checksUsed}/${usage.limit}`
+                : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
             </span>
             <button
               onClick={() => setScreen('landing')}
@@ -316,6 +416,23 @@ export default function App() {
               }`}
             >
               <Users className="w-3.5 h-3.5" /> Shortlist ({shortlist.length})
+            </button>
+            <button
+              onClick={() => {
+                if (adminToken) {
+                  loadAdminWorkspaces(adminToken);
+                  setScreen('admin');
+                } else {
+                  setScreen('admin-login');
+                }
+              }}
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition flex items-center gap-1.5 ${
+                screen === 'admin' || screen === 'admin-login'
+                  ? 'border-amber-400 bg-amber-500/10 text-amber-200'
+                  : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5" /> Admin
             </button>
             <button
               onClick={() => openUpgrade(false)}
@@ -797,6 +914,196 @@ export default function App() {
                           title="Remove"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SCREEN 6: ADMIN LOGIN */}
+        {screen === 'admin-login' && (
+          <div className="max-w-md mx-auto py-12">
+            <form onSubmit={handleAdminLogin} className="glass-panel border border-slate-800 rounded-2xl p-7 shadow-2xl space-y-4">
+              <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase">
+                <Lock className="w-4 h-4" /> 8x.lens Admin Access
+              </div>
+              <h2 className="text-2xl font-extrabold">Sign in to Admin Portal</h2>
+              <p className="text-xs text-slate-400">
+                Manage monthly, yearly, and unlimited check licenses across startup workspaces.
+              </p>
+              <div>
+                <label className="text-xs font-bold text-slate-400">Admin Email</label>
+                <input
+                  type="email"
+                  required
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  className="mt-1 w-full bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-400">Password</label>
+                <input
+                  type="password"
+                  required
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  className="mt-1 w-full bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                />
+              </div>
+              {adminError && (
+                <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+                  {adminError}
+                </div>
+              )}
+              <button type="submit" className="w-full py-2.5 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white">
+                Sign In to Admin Portal
+              </button>
+              <div className="text-xs text-slate-500 pt-1">
+                Default demo credentials: <code>admin@8xlens.dev</code> / <code>Admin8x#2026</code>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* SCREEN 7: ADMIN PORTAL */}
+        {screen === 'admin' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  ADMIN PORTAL • LICENSE &amp; QUOTA CONTROL
+                </span>
+                <h2 className="text-2xl font-extrabold mt-2">Workspace Access &amp; Unlimited Grants</h2>
+              </div>
+              <button
+                onClick={() => {
+                  sessionStorage.removeItem('8xlens_admin_token');
+                  setAdminToken('');
+                  setScreen('landing');
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-300 hover:border-rose-400"
+              >
+                Sign Out Admin
+              </button>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+                <div className="text-xs font-bold uppercase text-slate-400">Tracked Workspaces</div>
+                <div className="text-3xl font-extrabold mt-1">{adminWorkspaces.length}</div>
+              </div>
+              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+                <div className="text-xs font-bold uppercase text-slate-400">Paid / Unlimited</div>
+                <div className="text-3xl font-extrabold mt-1 text-emerald-400">
+                  {adminWorkspaces.filter((w) => w.plan !== 'free').length}
+                </div>
+              </div>
+              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+                <div className="text-xs font-bold uppercase text-slate-400">Total Checks Run</div>
+                <div className="text-3xl font-extrabold mt-1 text-sky-400">
+                  {adminWorkspaces.reduce((acc, w) => acc + (w.checksUsed || 0), 0)}
+                </div>
+              </div>
+            </div>
+
+            {/* Grant Access Form */}
+            <div className="glass-panel border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="font-bold text-base">Grant Monthly, Yearly, or Unlimited Access</h3>
+                <button
+                  onClick={() => setGrantTarget(getWorkspaceId())}
+                  className="text-xs font-semibold text-sky-300 hover:underline"
+                >
+                  Use Current Workspace ({getWorkspaceId()})
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  value={grantTarget}
+                  onChange={(e) => setGrantTarget(e.target.value)}
+                  placeholder="Workspace ID or startup@email.com"
+                  className="sm:col-span-2 bg-[#060911] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 font-mono"
+                />
+                <select
+                  value={grantPlan}
+                  onChange={(e) => setGrantPlan(e.target.value)}
+                  className="bg-[#060911] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100"
+                >
+                  <option value="unlimited">Unlimited Access (∞)</option>
+                  <option value="team">Startup Team</option>
+                  <option value="agency">Agency Plan</option>
+                  <option value="free">Free Tier (3 checks)</option>
+                </select>
+                <select
+                  value={grantCycle}
+                  onChange={(e) => setGrantCycle(e.target.value)}
+                  disabled={grantPlan === 'unlimited' || grantPlan === 'free'}
+                  className="bg-[#060911] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 disabled:opacity-50"
+                >
+                  <option value="monthly">Monthly Billing</option>
+                  <option value="yearly">Yearly Billing</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={grantReset} onChange={(e) => setGrantReset(e.target.checked)} />
+                  Reset usage counter to 0
+                </label>
+                <button
+                  onClick={() => handleAdminGrant(grantTarget || getWorkspaceId(), grantPlan, grantCycle, grantReset)}
+                  className="px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white"
+                >
+                  Grant Access Now
+                </button>
+              </div>
+            </div>
+
+            {/* Workspaces Table */}
+            <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th className="p-4">Workspace ID</th>
+                    <th className="p-4">Plan</th>
+                    <th className="p-4">Billing Cycle</th>
+                    <th className="p-4">Usage / Quota</th>
+                    <th className="p-4">Quick Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 text-sm">
+                  {adminWorkspaces.map((w) => (
+                    <tr key={w.id} className="hover:bg-slate-900/50">
+                      <td className="p-4 font-mono text-xs text-slate-200">{w.id}</td>
+                      <td className="p-4 font-bold uppercase text-sky-300">{w.plan}</td>
+                      <td className="p-4 text-slate-300 capitalize">{w.billingCycle || 'monthly'}</td>
+                      <td className="p-4 font-mono text-xs">
+                        {w.limit === -1 || w.plan === 'unlimited' ? `${w.checksUsed || 0} / ∞ Unlimited` : `${w.checksUsed || 0} / ${w.limit}`}
+                      </td>
+                      <td className="p-4 flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleAdminGrant(w.id, 'unlimited', 'unlimited', false)}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25"
+                        >
+                          ∞ Unlimited
+                        </button>
+                        <button
+                          onClick={() => handleAdminGrant(w.id, 'team', 'yearly', false)}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                        >
+                          Team Yearly
+                        </button>
+                        <button
+                          onClick={() => handleAdminGrant(w.id, 'free', 'monthly', true)}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300"
+                        >
+                          Reset Free
                         </button>
                       </td>
                     </tr>

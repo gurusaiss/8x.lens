@@ -67,29 +67,49 @@ function writeStore(data) {
 
 export function getWorkspaceUsage(workspaceId = 'default') {
   const store = readStore();
-  const ws = store.workspaces[workspaceId] || { checksUsed: 0, plan: 'free', limit: 3 };
+  const ws = store.workspaces[workspaceId] || { checksUsed: 0, plan: 'free', billingCycle: 'monthly', limit: 3 };
   return ws;
 }
 
 export function incrementWorkspaceUsage(workspaceId = 'default') {
   const store = readStore();
-  const ws = store.workspaces[workspaceId] || { checksUsed: 0, plan: 'free', limit: 3 };
+  const ws = store.workspaces[workspaceId] || { checksUsed: 0, plan: 'free', billingCycle: 'monthly', limit: 3 };
   ws.checksUsed += 1;
   store.workspaces[workspaceId] = ws;
   writeStore(store);
   return ws;
 }
 
-export function upgradeWorkspacePlan(workspaceId = 'default', plan = 'team') {
+export function upgradeWorkspacePlan(workspaceId = 'default', plan = 'team', billingCycle = 'monthly') {
   const store = readStore();
-  const limit = plan === 'agency' ? 250 : 50;
+  let limit = 50;
+  if (plan === 'unlimited') limit = -1;
+  else if (plan === 'agency') limit = billingCycle === 'yearly' ? 3000 : 250;
+  else if (plan === 'team') limit = billingCycle === 'yearly' ? 600 : 50;
+  else if (plan === 'free') limit = 3;
+
   const ws = store.workspaces[workspaceId] || { checksUsed: 0 };
   ws.plan = plan;
+  ws.billingCycle = plan === 'unlimited' ? 'unlimited' : billingCycle;
   ws.limit = limit;
   ws.upgradedAt = new Date().toISOString();
   store.workspaces[workspaceId] = ws;
   writeStore(store);
   return ws;
+}
+
+export function grantWorkspaceAccess({ workspaceId, plan, billingCycle = 'monthly', resetUsage = false }) {
+  const store = readStore();
+  const ws = store.workspaces[workspaceId] || { checksUsed: 0 };
+  if (resetUsage) ws.checksUsed = 0;
+  store.workspaces[workspaceId] = ws;
+  writeStore(store);
+  return upgradeWorkspacePlan(workspaceId, plan, billingCycle);
+}
+
+export function listAllWorkspaces() {
+  const store = readStore();
+  return Object.entries(store.workspaces).map(([id, ws]) => ({ id, ...ws }));
 }
 
 export function saveReport(report) {

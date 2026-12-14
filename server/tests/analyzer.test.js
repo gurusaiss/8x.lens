@@ -6,7 +6,9 @@ import {
   addToShortlist,
   getShortlist,
   getWorkspaceUsage,
+  grantWorkspaceAccess,
   incrementWorkspaceUsage,
+  listAllWorkspaces,
   removeFromShortlist,
   upgradeWorkspacePlan,
 } from '../services/store.js';
@@ -87,4 +89,17 @@ test('workspace usage, upgrade, and shortlist persistence work cleanly', () => {
   assert.ok(getShortlist().some((x) => x.id === testId));
   removeFromShortlist(testId);
   assert.ok(!getShortlist().some((x) => x.id === testId));
+});
+
+test('admin grantWorkspaceAccess supports monthly, yearly, and unlimited plans', () => {
+  const wsId = `admin_ws_${Date.now()}`;
+  const yr = grantWorkspaceAccess({ workspaceId: wsId, plan: 'team', billingCycle: 'yearly', resetUsage: true });
+  assert.equal(yr.plan, 'team');
+  assert.equal(yr.billingCycle, 'yearly');
+  assert.equal(yr.limit, 600);
+
+  const unl = grantWorkspaceAccess({ workspaceId: wsId, plan: 'unlimited', billingCycle: 'unlimited', resetUsage: false });
+  assert.equal(unl.plan, 'unlimited');
+  assert.equal(unl.limit, -1);
+  assert.ok(listAllWorkspaces().some((w) => w.id === wsId));
 });

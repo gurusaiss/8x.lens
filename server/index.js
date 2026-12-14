@@ -8,7 +8,9 @@ import {
   getSavedReport,
   getShortlist,
   getWorkspaceUsage,
+  grantWorkspaceAccess,
   incrementWorkspaceUsage,
+  listAllWorkspaces,
   removeFromShortlist,
   saveReport,
   upgradeWorkspacePlan,
@@ -52,7 +54,8 @@ app.get('/api/usage', (req, res) => {
 app.post('/api/analyze', async (req, res) => {
   const wsId = getWorkspaceId(req);
   const usage = getWorkspaceUsage(wsId);
-  if (usage.plan === 'free' && usage.checksUsed >= usage.limit) {
+  const hasUnlimited = usage.plan === 'unlimited' || usage.limit === -1;
+  if (!hasUnlimited && usage.plan === 'free' && usage.checksUsed >= usage.limit) {
     return res.status(402).json({
       error: 'Free monthly limit (3 checks) reached. Upgrade to Startup Team ($99/mo).',
       paywallRequired: true,
@@ -104,14 +107,47 @@ app.delete('/api/shortlist/:id', (req, res) => {
 
 app.post('/api/checkout', (req, res) => {
   const wsId = getWorkspaceId(req);
-  const { plan } = req.body || {};
-  const targetPlan = plan === 'agency' ? 'agency' : 'team';
-  const usage = upgradeWorkspacePlan(wsId, targetPlan);
+  const { plan, billingCycle } = req.body || {};
+  const targetPlan = plan === 'agency' ? 'agency' : plan === 'unlimited' ? 'unlimited' : 'team';
+  const usage = upgradeWorkspacePlan(wsId, targetPlan, billingCycle || 'monthly');
   res.json({
     ok: true,
     mode: process.env.STRIPE_SECRET_KEY ? 'stripe-live' : 'sandbox-activated',
     usage,
   });
+});
+
+// Admin Portal Endpoints
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@8xlens.dev';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin8x#2026';
+const ADMIN_TOKEN = '8xlens-admin-session-token';
+
+function requireAdmin(req, res, next) {
+  if (req.headers['x-admin-token'] !== ADMIN_TOKEN) {
+    return res.status(401).json({ error: 'Unauthorized admin session.' });
+  }
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const { email, password } = req.body || {};
+  if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+    return res.json({ ok: true, token: ADMIN_TOKEN, email: ADMIN_EMAIL });
+  }
+  return res.status(401).json({ error: 'Invalid admin credentials.' });
+});
+
+app.get('/api/admin/workspaces', requireAdmin, (_req, res) => {
+  res.json({ workspaces: listAllWorkspaces() });
+});
+
+app.post('/api/admin/grant', requireAdmin, (req, res) => {
+  const { workspaceId, plan, billingCycle, resetUsage } = req.body || {};
+  if (!workspaceId || !plan) {
+    return res.status(400).json({ error: 'workspaceId and plan are required.' });
+  }
+  const updated = grantWorkspaceAccess({ workspaceId, plan, billingCycle, resetUsage: Boolean(resetUsage) });
+  res.json({ ok: true, workspace: { id: workspaceId, ...updated }, workspaces: listAllWorkspaces() });
 });
 
 app.listen(PORT, () => {
