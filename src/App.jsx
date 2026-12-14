@@ -12,7 +12,6 @@ import {
   Layers,
   Lock,
   ShieldCheck,
-  Sparkles,
   Terminal,
   Trash2,
   Users,
@@ -378,41 +377,39 @@ export default function App() {
   const shareableCardUrl = `${window.location.origin}/?card=${report.owner}/${report.title}`;
 
   return (
-    <div className="min-h-screen bg-[#060911] bg-grid-pattern text-slate-50 relative overflow-x-hidden">
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-sky-500/10 blur-[120px] rounded-full" />
-
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060911]/85 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-5 py-3.5 flex items-center justify-between gap-4 flex-wrap">
+    <div className="min-h-screen bg-[#09090b] text-zinc-50 overflow-x-hidden">
+      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-[#09090b]/95 backdrop-blur-md">
+        <div className="w-full px-4 sm:px-8 lg:px-10 py-3 flex items-center justify-between gap-4 flex-wrap">
           <button onClick={() => setScreen('landing')} className="flex items-center gap-2.5 text-left">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+            <div className="w-8 h-8 rounded-lg bg-[#3080ff] flex items-center justify-center">
               <ShieldCheck className="w-4 h-4 text-white" />
             </div>
-            <span className="font-extrabold text-lg tracking-tight">8x.lens</span>
-            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
-              8x.careers Extension
+            <span className="font-display font-extrabold text-lg tracking-tight text-white">8x.lens</span>
+            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-900 text-zinc-300 border border-zinc-800">
+              for 8x.careers
             </span>
           </button>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 tabular-nums">
               {usage.plan === 'unlimited' || usage.limit === -1
-                ? '∞ UNLIMITED ACCESS'
+                ? '∞ UNLIMITED'
                 : isPaid
                 ? `${usage.plan.toUpperCase()} (${usage.billingCycle || 'monthly'}) • ${usage.checksUsed}/${usage.limit}`
                 : `Free Checks: ${usage.checksUsed} / ${usage.limit}`}
             </span>
             <button
               onClick={() => setScreen('landing')}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition ${
-                screen === 'landing' ? 'border-sky-400 bg-sky-500/10 text-sky-200' : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
+                screen === 'landing' ? 'border-[#3080ff] bg-[#3080ff]/10 text-white' : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
               }`}
             >
               Verify Repo
             </button>
             <button
               onClick={() => setScreen('shortlist')}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition flex items-center gap-1.5 ${
-                screen === 'shortlist' ? 'border-sky-400 bg-sky-500/10 text-sky-200' : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition flex items-center gap-1.5 ${
+                screen === 'shortlist' ? 'border-[#3080ff] bg-[#3080ff]/10 text-white' : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
               }`}
             >
               <Users className="w-3.5 h-3.5" /> Shortlist ({shortlist.length})
@@ -426,17 +423,17 @@ export default function App() {
                   setScreen('admin-login');
                 }
               }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition flex items-center gap-1.5 ${
                 screen === 'admin' || screen === 'admin-login'
-                  ? 'border-amber-400 bg-amber-500/10 text-amber-200'
-                  : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+                  ? 'border-[#edb200] bg-[#edb200]/10 text-[#edb200]'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
               }`}
             >
               <Lock className="w-3.5 h-3.5" /> Admin
             </button>
             <button
               onClick={() => openUpgrade(false)}
-              className="px-3.5 py-1.5 rounded-lg text-sm font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20 hover:opacity-95 transition"
+              className="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-[#3080ff] hover:bg-[#256ef0] text-white transition"
             >
               {isPaid ? 'Plan Active' : 'Upgrade ($99/mo)'}
             </button>
@@ -444,105 +441,159 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 py-10 relative z-10">
+      <main className="w-full px-4 sm:px-8 lg:px-10 py-7">
         {/* SCREEN 1: LANDING */}
         {screen === 'landing' && (
-          <div className="space-y-10">
-            <div className="text-center max-w-3xl mx-auto pt-4">
-              {checkContext && (
-                <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-200 border border-sky-400/40">
-                  <ShieldCheck className="w-4 h-4 text-sky-400" /> HIRING VERIFICATION INVITE: {checkContext}
+          <div className="space-y-8">
+            <div className="grid lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-7 space-y-6">
+                {checkContext && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#3080ff]/10 text-[#00a5ef] border border-[#3080ff]/30">
+                    <ShieldCheck className="w-3.5 h-3.5" /> HIRING VERIFICATION INVITE: {checkContext}
+                  </div>
+                )}
+
+                <div>
+                  <div className="text-xs font-mono uppercase tracking-widest text-zinc-400 mb-3">
+                    Live GitHub API • Proof-of-Work Verification
+                  </div>
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-white">
+                    See the <span className="font-editorial italic font-normal text-[#00a5ef]">real engineering</span> behind any GitHub repo.
+                  </h1>
+                  <p className="mt-4 text-zinc-400 text-base sm:text-lg leading-relaxed max-w-2xl">
+                    Verify commit-cadence proof, test hygiene, and repo-specific interview questions in under 30 seconds—or generate a Verified Card for <span className="text-zinc-100 font-medium">8x.careers</span>.
+                  </p>
                 </div>
-              )}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mb-5">
-                <Sparkles className="w-3.5 h-3.5" /> NO SIGNUP REQUIRED • LIVE GITHUB API + &lt;30s VERIFICATION
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent">
-                See the real engineering behind any GitHub repo.
-              </h1>
-              <p className="mt-4 text-slate-400 text-lg leading-relaxed">
-                AI coding made polished repos effortless. <span className="text-slate-200 font-semibold">8x.lens</span> gives startups commit-cadence proof &amp; custom interview questions—and gives builders a Verified Card for <span className="text-sky-300 font-semibold">8x.careers</span>.
-              </p>
-            </div>
 
-            <div className="max-w-3xl mx-auto glass-panel border border-slate-800 rounded-2xl p-5 shadow-2xl">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text"
-                  value={repoInput}
-                  onChange={(e) => setRepoInput(e.target.value)}
-                  placeholder="Paste any public GitHub repo URL (e.g. https://github.com/owner/repo)"
-                  className="flex-1 bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-xl px-4 py-3 text-slate-100 font-mono text-sm"
-                />
-                <button
-                  onClick={() => runAnalysis('custom')}
-                  className="px-6 py-3 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25 hover:opacity-95 transition flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  Analyze Repo <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+                <div className="surface-panel rounded-xl p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      value={repoInput}
+                      onChange={(e) => setRepoInput(e.target.value)}
+                      placeholder="Paste any public GitHub repo URL (e.g. https://github.com/owner/repo)"
+                      className="flex-1 bg-[#09090b] border border-zinc-800 focus:border-[#3080ff] outline-none rounded-lg px-4 py-3 text-zinc-100 font-mono text-sm placeholder:text-zinc-600"
+                    />
+                    <button
+                      onClick={() => runAnalysis('custom')}
+                      className="px-6 py-3 rounded-lg font-semibold bg-[#3080ff] hover:bg-[#256ef0] text-white transition flex items-center justify-center gap-2 whitespace-nowrap"
+                    >
+                      Analyze Repo <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
 
-              {errorMsg && (
-                <div className="mt-3 text-sm text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
-                  {errorMsg}
+                  {errorMsg && (
+                    <div className="mt-3 text-sm text-[#fb2c36] bg-[#fb2c36]/10 border border-[#fb2c36]/30 rounded-lg px-3 py-2">
+                      {errorMsg}
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-zinc-500 font-mono uppercase tracking-wider">Samples:</span>
+                    <button
+                      onClick={() => runAnalysis('real')}
+                      className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 hover:border-[#3ac530]/60 text-[#3ac530] font-medium transition"
+                    >
+                      Iterative Engineer (Skill-AI)
+                    </button>
+                    <button
+                      onClick={() => runAnalysis('dump')}
+                      className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 hover:border-[#fb2c36]/60 text-[#fb2c36] font-medium transition"
+                    >
+                      1-Shot Boilerplate Dump
+                    </button>
+                    <button
+                      onClick={() => setShowTokenBox((v) => !v)}
+                      className="ml-auto px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-400 font-medium transition"
+                    >
+                      {showTokenBox ? 'Hide Token' : 'Private Repo Token'}
+                    </button>
+                  </div>
+
+                  {showTokenBox && (
+                    <div className="mt-3 pt-3 border-t border-zinc-800">
+                      <input
+                        type="password"
+                        value={ghToken}
+                        onChange={(e) => setGhToken(e.target.value)}
+                        placeholder="Optional GitHub PAT (ghp_...) for private repos & 5,000 req/hr (session-only)"
+                        className="w-full bg-[#09090b] border border-zinc-800 focus:border-[#3080ff] outline-none rounded-lg px-3 py-2 text-zinc-200 font-mono text-xs"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="text-slate-400 font-semibold uppercase tracking-wider">Instant Samples:</span>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <div className="surface-card rounded-xl p-4">
+                    <div className="flex items-center gap-2 text-xs font-mono text-[#00a5ef] mb-1.5">
+                      <GitCommit className="w-4 h-4" /> 01 CADENCE
+                    </div>
+                    <div className="text-sm font-semibold text-zinc-100">Commit Timeline</div>
+                    <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
+                      Distinguishes multi-day debugging from single-commit dumps.
+                    </p>
+                  </div>
+                  <div className="surface-card rounded-xl p-4">
+                    <div className="flex items-center gap-2 text-xs font-mono text-[#3ac530] mb-1.5">
+                      <Terminal className="w-4 h-4" /> 02 VERIFICATION
+                    </div>
+                    <div className="text-sm font-semibold text-zinc-100">3 File-Specific Qs</div>
+                    <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
+                      Probes real modules, commits, and scaling trade-offs live.
+                    </p>
+                  </div>
+                  <div className="surface-card rounded-xl p-4">
+                    <div className="flex items-center gap-2 text-xs font-mono text-zinc-300 mb-1.5">
+                      <Layers className="w-4 h-4" /> 03 PORTFOLIO
+                    </div>
+                    <div className="text-sm font-semibold text-zinc-100">8x.careers Card</div>
+                    <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
+                      Shareable proof-of-work card for hiring forms &amp; emails.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 surface-panel rounded-xl p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Live Output Preview</div>
+                    <div className="font-display font-bold text-base text-white mt-0.5">gurusaiss/Skill-AI</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold tabular-nums text-[#3ac530]">92<span className="text-xs text-zinc-500">/100</span></div>
+                    <div className="text-[11px] font-mono text-[#3ac530]">HIGH SIGNAL</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-2.5">
+                    <div className="text-xs text-zinc-500">Commits</div>
+                    <div className="text-base font-bold tabular-nums text-white mt-0.5">24</div>
+                  </div>
+                  <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-2.5">
+                    <div className="text-xs text-zinc-500">Active Days</div>
+                    <div className="text-base font-bold tabular-nums text-white mt-0.5">6</div>
+                  </div>
+                  <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-2.5">
+                    <div className="text-xs text-zinc-500">Tests</div>
+                    <div className="text-base font-bold tabular-nums text-white mt-0.5">14</div>
+                  </div>
+                </div>
+
+                <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-3.5">
+                  <div className="text-[11px] font-mono uppercase text-zinc-500 mb-2">Sample Interview Probe</div>
+                  <p className="text-xs text-zinc-300 leading-relaxed">
+                    &ldquo;In <code className="text-[#00a5ef]">server/agent/Evaluator.js</code>, why did you add a deterministic fallback instead of trusting raw LLM JSON?&rdquo;
+                  </p>
+                </div>
+
                 <button
                   onClick={() => runAnalysis('real')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-emerald-400/60 text-emerald-300 font-semibold transition"
+                  className="w-full py-2.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 transition"
                 >
-                  Real Iterative Engineer (Skill-AI)
+                  Open Full Interactive Report →
                 </button>
-                <button
-                  onClick={() => runAnalysis('dump')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-400/60 text-rose-300 font-semibold transition"
-                >
-                  1-Shot AI Boilerplate Dump
-                </button>
-                <button
-                  onClick={() => setShowTokenBox((v) => !v)}
-                  className="ml-auto px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-sky-400/50 text-slate-400 font-semibold transition"
-                >
-                  {showTokenBox ? 'Hide Private Repo Token' : 'Private Repo? Add Token'}
-                </button>
-              </div>
-              {showTokenBox && (
-                <div className="mt-3 pt-3 border-t border-slate-800">
-                  <input
-                    type="password"
-                    value={ghToken}
-                    onChange={(e) => setGhToken(e.target.value)}
-                    placeholder="Optional GitHub PAT (ghp_...) for private repos & 5,000 req/hr (session-only)"
-                    className="w-full bg-[#060911] border border-slate-700 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-slate-200 font-mono text-xs"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-5 pt-2">
-              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
-                <GitCommit className="w-6 h-6 text-sky-400 mb-3" />
-                <h3 className="font-bold text-base text-slate-100">1. Commit-Cadence Proof</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  Separates multi-day iterative debugging and bug-fix PRs from 1-commit AI boilerplate dumps.
-                </p>
-              </div>
-              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
-                <Terminal className="w-6 h-6 text-emerald-400 mb-3" />
-                <h3 className="font-bold text-base text-slate-100">2. BS-Detector Interview Qs</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  Generates 3 file-specific questions tied to real architecture trade-offs so founders verify ownership fast.
-                </p>
-              </div>
-              <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-6">
-                <Layers className="w-6 h-6 text-indigo-400 mb-3" />
-                <h3 className="font-bold text-base text-slate-100">3. 8x.careers Verified Card</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  Auto-creates a shareable proof card for cold emails &amp; job forms—zero portfolio coding needed.
-                </p>
               </div>
             </div>
           </div>
@@ -551,7 +602,7 @@ export default function App() {
         {/* SCREEN 2: LIVE 30s SCAN */}
         {screen === 'scan' && (
           <div className="max-w-xl mx-auto py-16">
-            <div className="glass-panel border border-slate-800 rounded-2xl p-8 shadow-2xl">
+            <div className="surface-panel border border-slate-800 rounded-2xl p-8 shadow-2xl">
               <div className="flex items-center gap-3 mb-2">
                 <Activity className="w-5 h-5 text-sky-400 animate-pulse" />
                 <h2 className="text-xl font-bold">Inspecting Repository Ownership...</h2>
@@ -653,72 +704,78 @@ export default function App() {
 
             {reportTab === 'founder' ? (
               <div className="space-y-5">
-                <div className="grid md:grid-cols-3 gap-4">
-                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase text-slate-400">Ownership Score</div>
-                    <div className="text-3xl font-extrabold mt-1">{report.score} <span className="text-base text-slate-400">/ 100</span></div>
-                    <div className={`text-xs font-semibold mt-1 ${report.verdict === 'risk' ? 'text-rose-400' : 'text-emerald-400'}`}>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="surface-card rounded-xl p-5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Ownership Score</div>
+                    <div className="text-3xl font-bold tabular-nums mt-1 text-white">
+                      {report.score} <span className="text-base font-normal text-zinc-500">/ 100</span>
+                    </div>
+                    <div className={`text-xs font-medium mt-1.5 ${report.verdict === 'risk' ? 'text-[#fb2c36]' : 'text-[#3ac530]'}`}>
                       {report.verdict === 'risk' ? 'High boilerplate / bulk dump risk' : 'Iterative author ownership verified'}
                     </div>
                   </div>
-                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase text-slate-400">Commit Pattern</div>
-                    <div className="text-3xl font-extrabold mt-1">{report.commitsCount} Commits</div>
-                    <div className="text-xs text-slate-400 mt-1">{report.cadenceLabel}</div>
+                  <div className="surface-card rounded-xl p-5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Commit Pattern</div>
+                    <div className="text-3xl font-bold tabular-nums mt-1 text-white">{report.commitsCount} Commits</div>
+                    <div className="text-xs text-zinc-400 mt-1.5">{report.cadenceLabel}</div>
                   </div>
-                  <div className="card-3d glass-panel border border-slate-800 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase text-slate-400">Tests &amp; CI Signal</div>
-                    <div className="text-3xl font-extrabold mt-1">{report.testsCount} Tests</div>
-                    <div className="text-xs text-slate-400 mt-1">{report.testsLabel}</div>
+                  <div className="surface-card rounded-xl p-5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Tests &amp; CI Signal</div>
+                    <div className="text-3xl font-bold tabular-nums mt-1 text-white">{report.testsCount} Tests</div>
+                    <div className="text-xs text-zinc-400 mt-1.5">{report.testsLabel}</div>
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-5">
-                  <div className="glass-panel border border-slate-800 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase text-slate-400 mb-3">Commit Cadence Timeline</div>
-                    <div className="flex items-end gap-2 h-20 pt-2">
+                <div className="grid lg:grid-cols-12 gap-5">
+                  <div className="lg:col-span-6 surface-panel rounded-xl p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Commit Cadence Timeline</div>
+                      <span className="text-[11px] font-mono text-zinc-500">8 time buckets</span>
+                    </div>
+                    <div className="flex items-end gap-2 h-24 pt-2 border-b border-zinc-800/80 pb-2">
                       {report.sparkline.map((val, idx) => (
                         <div
                           key={idx}
+                          title={`Bucket ${idx + 1}: ${val}% relative activity`}
                           style={{ height: `${val}%` }}
-                          className={`flex-1 rounded-t-md transition-all ${
-                            report.verdict === 'risk' && val > 50 ? 'bg-rose-500' : 'bg-sky-400'
+                          className={`flex-1 rounded-t transition-all ${
+                            report.verdict === 'risk' && val > 50 ? 'bg-[#fb2c36]' : 'bg-[#3080ff]'
                           }`}
                         />
                       ))}
                     </div>
-                    <p className="text-sm text-slate-300 mt-4">{report.cadenceNote}</p>
+                    <p className="text-sm text-zinc-300 mt-4 leading-relaxed">{report.cadenceNote}</p>
                     {report.recentCommits?.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-slate-800 space-y-1.5">
-                        <div className="text-xs font-bold uppercase text-slate-400">Recent Commits</div>
+                      <div className="mt-4 pt-3 border-t border-zinc-800 space-y-2">
+                        <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Recent Commits</div>
                         {report.recentCommits.slice(0, 3).map((c, idx) => (
-                          <div key={idx} className="flex justify-between gap-2 text-xs font-mono text-slate-300">
+                          <div key={idx} className="flex justify-between gap-3 text-xs font-mono text-zinc-300">
                             <span className="truncate">{c.msg}</span>
-                            <span className="text-slate-500 shrink-0">{c.date}</span>
+                            <span className="text-zinc-500 shrink-0 tabular-nums">{c.date}</span>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  <div className="glass-panel border border-slate-800 rounded-2xl p-5">
-                    <div className="text-xs font-bold uppercase text-slate-400 mb-2">Architecture &amp; Key Files</div>
-                    <p className="text-sm text-slate-200 leading-relaxed">{report.summary}</p>
+                  <div className="lg:col-span-6 surface-panel rounded-xl p-5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-2">Architecture &amp; Key Files</div>
+                    <p className="text-sm text-zinc-200 leading-relaxed">{report.summary}</p>
                     {(report.filesCount || report.stars !== undefined) && (
-                      <div className="mt-2.5 flex flex-wrap gap-3 text-xs font-mono text-slate-400">
-                        {report.filesCount !== undefined && <span>Files: <b className="text-slate-200">{report.filesCount}</b></span>}
-                        {report.stars !== undefined && <span>Stars: <b className="text-slate-200">{report.stars}</b></span>}
-                        {report.forks !== undefined && <span>Forks: <b className="text-slate-200">{report.forks}</b></span>}
+                      <div className="mt-3 flex flex-wrap gap-4 text-xs font-mono text-zinc-400">
+                        {report.filesCount !== undefined && <span>Files: <b className="text-zinc-100 tabular-nums">{report.filesCount}</b></span>}
+                        {report.stars !== undefined && <span>Stars: <b className="text-zinc-100 tabular-nums">{report.stars}</b></span>}
+                        {report.forks !== undefined && <span>Forks: <b className="text-zinc-100 tabular-nums">{report.forks}</b></span>}
                       </div>
                     )}
                     {report.contributors?.length > 0 && (
-                      <div className="mt-2 text-xs text-slate-400">
-                        Top Contributors: {report.contributors.map((u) => `${u.login} (${u.contributions})`).join(', ')}
+                      <div className="mt-2.5 text-xs text-zinc-400">
+                        Top Contributors: <span className="text-zinc-200">{report.contributors.map((u) => `${u.login} (${u.contributions})`).join(', ')}</span>
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-2 mt-3">
+                    <div className="flex flex-wrap gap-1.5 mt-4">
                       {report.languages.map((tag) => (
-                        <span key={tag} className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 border border-slate-700 text-sky-300">
+                        <span key={tag} className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#09090b] border border-zinc-800 text-[#00a5ef]">
                           {tag}
                         </span>
                       ))}
@@ -726,8 +783,8 @@ export default function App() {
                     {report.keyFiles.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {report.keyFiles.map((f) => (
-                          <span key={f} className="inline-flex items-center gap-1 text-xs font-mono text-slate-400 bg-[#060911] px-2 py-1 rounded border border-slate-800">
-                            <FileCode2 className="w-3 h-3 text-slate-500" /> {f}
+                          <span key={f} className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 bg-[#09090b] px-2.5 py-1 rounded border border-zinc-800">
+                            <FileCode2 className="w-3 h-3 text-zinc-500" /> {f}
                           </span>
                         ))}
                       </div>
@@ -735,20 +792,21 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="glass-panel border border-slate-800 rounded-2xl p-6">
+                <div className="surface-panel rounded-xl p-6">
                   <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <Code2 className="w-5 h-5 text-sky-400" />
-                      <h3 className="font-bold text-base">3 Repo-Specific &ldquo;BS-Detector&rdquo; Interview Questions</h3>
+                      <Code2 className="w-4 h-4 text-[#00a5ef]" />
+                      <h3 className="font-display font-bold text-base text-white">3 Repo-Specific Interview Questions</h3>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                      Team Feature ($99/mo)
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-[#3080ff]/10 text-[#00a5ef] border border-[#3080ff]/30">
+                      Team Plan ($99/mo)
                     </span>
                   </div>
-                  <div className="space-y-3">
+                  <div className="grid lg:grid-cols-3 gap-3">
                     {report.questions.map((q, idx) => (
-                      <div key={idx} className="bg-[#080d1a] border-l-4 border-sky-400 rounded-lg p-3.5 text-sm text-slate-200">
-                        <span className="font-bold text-sky-300 mr-1.5">Q{idx + 1}:</span> {q}
+                      <div key={idx} className="bg-[#09090b] border border-zinc-800 border-t-2 border-t-[#3080ff] rounded-lg p-4 text-sm text-zinc-200 leading-relaxed">
+                        <div className="text-[11px] font-mono text-[#00a5ef] mb-1.5">QUESTION 0{idx + 1}</div>
+                        {q}
                       </div>
                     ))}
                   </div>
@@ -758,13 +816,13 @@ export default function App() {
               /* BUILDER VIEW: 8x.careers VERIFIED CARD */
               <div className="space-y-5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold uppercase text-slate-400">Card Layout:</span>
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">8x.careers Layout:</span>
                   {['Projects', 'Case Study', 'Technical'].map((st) => (
                     <button
                       key={st}
                       onClick={() => setCardStyle(st)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold border ${
-                        cardStyle === st ? 'border-sky-400 bg-sky-500/15 text-sky-200' : 'border-slate-800 bg-slate-900 text-slate-400'
+                      className={`px-3 py-1 rounded-md text-xs font-semibold border transition ${
+                        cardStyle === st ? 'border-[#3080ff] bg-[#3080ff]/15 text-white' : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700'
                       }`}
                     >
                       {st}
@@ -772,26 +830,58 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="card-3d rounded-2xl p-7 bg-gradient-to-br from-[#0f172a] via-[#111c36] to-[#0b2545] border border-sky-400/40 shadow-2xl">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="surface-panel rounded-xl p-6 sm:p-8 border-zinc-700">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
                     <div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
-                        <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED BY 8x.LENS • {cardStyle.toUpperCase()} VIEW
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#3ac530]/10 text-[#3ac530] border border-[#3ac530]/30">
+                        <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED BY 8x.LENS • {cardStyle.toUpperCase()}
                       </span>
-                      <h3 className="text-2xl font-extrabold mt-3">{report.owner}/{report.title}</h3>
-                      <p className="text-xs text-slate-300 mt-1">Embeddable on <b>8x.careers/candidate/portfolio</b> &amp; CEO cold emails</p>
+                      <h3 className="font-display text-2xl sm:text-3xl font-bold mt-3 text-white">{report.owner}/{report.title}</h3>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Ready to embed on <span className="text-zinc-200 font-medium">8x.careers/candidate/portfolio</span> or founder cold emails
+                      </p>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs font-bold uppercase text-slate-400">Verified Signal</div>
-                      <div className="text-3xl font-extrabold text-sky-300">{report.score}/100</div>
+                      <div className="text-[11px] font-mono uppercase text-zinc-500">Verified Signal</div>
+                      <div className="text-4xl font-bold tabular-nums text-[#00a5ef]">{report.score}<span className="text-base text-zinc-500">/100</span></div>
                     </div>
                   </div>
 
-                  <p className="mt-5 text-sm text-slate-200 leading-relaxed border-t border-slate-700/60 pt-4">
-                    {report.summary}
-                  </p>
+                  {cardStyle === 'Case Study' ? (
+                    <div className="grid md:grid-cols-3 gap-4 py-5 border-b border-zinc-800">
+                      <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-4">
+                        <div className="text-[11px] font-mono uppercase text-zinc-500 mb-1.5">Architecture</div>
+                        <p className="text-xs text-zinc-300 leading-relaxed">{report.summary}</p>
+                      </div>
+                      <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-4">
+                        <div className="text-[11px] font-mono uppercase text-zinc-500 mb-1.5">Execution Proof</div>
+                        <p className="text-xs text-zinc-300 leading-relaxed">{report.cadenceNote}</p>
+                      </div>
+                      <div className="bg-[#09090b] border border-zinc-800 rounded-lg p-4">
+                        <div className="text-[11px] font-mono uppercase text-zinc-500 mb-1.5">Verification</div>
+                        <p className="text-xs text-zinc-300 leading-relaxed">{report.testsLabel} • {report.filesCount ?? report.keyFiles.length} tracked files</p>
+                      </div>
+                    </div>
+                  ) : cardStyle === 'Technical' ? (
+                    <div className="py-5 border-b border-zinc-800 space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        {report.languages.map((tag) => (
+                          <span key={tag} className="px-2.5 py-1 rounded text-xs font-mono bg-[#09090b] border border-zinc-800 text-[#00a5ef]">{tag}</span>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {report.keyFiles.map((f) => (
+                          <span key={f} className="text-xs font-mono text-zinc-300 bg-[#09090b] px-2.5 py-1 rounded border border-zinc-800">{f}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="py-5 text-sm text-zinc-200 leading-relaxed border-b border-zinc-800">
+                      {report.summary}
+                    </p>
+                  )}
 
-                  <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono text-slate-300">
+                  <div className="mt-4 flex flex-wrap gap-4 text-xs font-mono text-zinc-300">
                     <span>✓ {report.cadenceLabel}</span>
                     <span>•</span>
                     <span>✓ {report.testsLabel}</span>
@@ -803,7 +893,7 @@ export default function App() {
                         navigator.clipboard?.writeText(shareableCardUrl);
                         showToast(`Copied share link: ${shareableCardUrl}`);
                       }}
-                      className="px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 text-white flex items-center gap-2"
+                      className="px-4 py-2.5 rounded-lg font-semibold text-sm bg-[#3080ff] hover:bg-[#256ef0] text-white flex items-center gap-2 transition"
                     >
                       <Copy className="w-4 h-4" /> Copy 8x.careers Card Link
                     </button>
@@ -813,7 +903,7 @@ export default function App() {
                         navigator.clipboard?.writeText(snippet);
                         showToast('Copied CEO cold-email proof snippet!');
                       }}
-                      className="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-200"
+                      className="px-4 py-2.5 rounded-lg font-semibold text-sm bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition"
                     >
                       Copy CEO Cold-Email Snippet
                     </button>
@@ -863,7 +953,7 @@ export default function App() {
             {compareOpen && shortlist.length >= 2 && (
               <div className="grid md:grid-cols-2 gap-4">
                 {shortlist.slice(0, 2).map((c, idx) => (
-                  <div key={c.id} className="card-3d glass-panel border border-sky-500/40 rounded-2xl p-5">
+                  <div key={c.id} className="surface-panel border border-sky-500/40 rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase text-sky-400">Rank #{idx + 1} Candidate</span>
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300">{c.score} / 100</span>
@@ -879,7 +969,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
+            <div className="surface-panel border border-slate-800 rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
@@ -936,7 +1026,7 @@ export default function App() {
         {/* SCREEN 6: ADMIN LOGIN */}
         {screen === 'admin-login' && (
           <div className="max-w-md mx-auto py-12">
-            <form onSubmit={handleAdminLogin} className="glass-panel border border-slate-800 rounded-2xl p-7 shadow-2xl space-y-4">
+            <form onSubmit={handleAdminLogin} className="surface-panel border border-slate-800 rounded-2xl p-7 shadow-2xl space-y-4">
               <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase">
                 <Lock className="w-4 h-4" /> 8x.lens Admin Access
               </div>
@@ -1003,17 +1093,17 @@ export default function App() {
             </div>
 
             <div className="grid md:grid-cols-3 gap-4">
-              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+              <div className="surface-panel border border-slate-800 rounded-2xl p-5">
                 <div className="text-xs font-bold uppercase text-slate-400">Tracked Workspaces</div>
                 <div className="text-3xl font-extrabold mt-1">{adminWorkspaces.length}</div>
               </div>
-              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+              <div className="surface-panel border border-slate-800 rounded-2xl p-5">
                 <div className="text-xs font-bold uppercase text-slate-400">Paid / Unlimited</div>
                 <div className="text-3xl font-extrabold mt-1 text-emerald-400">
                   {adminWorkspaces.filter((w) => w.plan !== 'free').length}
                 </div>
               </div>
-              <div className="glass-panel border border-slate-800 rounded-2xl p-5">
+              <div className="surface-panel border border-slate-800 rounded-2xl p-5">
                 <div className="text-xs font-bold uppercase text-slate-400">Total Checks Run</div>
                 <div className="text-3xl font-extrabold mt-1 text-sky-400">
                   {adminWorkspaces.reduce((acc, w) => acc + (w.checksUsed || 0), 0)}
@@ -1022,7 +1112,7 @@ export default function App() {
             </div>
 
             {/* Grant Access Form */}
-            <div className="glass-panel border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="surface-panel border border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h3 className="font-bold text-base">Grant Monthly, Yearly, or Unlimited Access</h3>
                 <button
@@ -1075,7 +1165,7 @@ export default function App() {
             </div>
 
             {/* Workspaces Table */}
-            <div className="glass-panel border border-slate-800 rounded-2xl overflow-x-auto">
+            <div className="surface-panel border border-slate-800 rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
@@ -1127,7 +1217,7 @@ export default function App() {
       {/* SCREEN 4: PAYWALL MODAL */}
       {paywallOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-panel border border-sky-400/50 rounded-2xl max-w-3xl w-full p-7 shadow-2xl relative">
+          <div className="surface-panel border border-sky-400/50 rounded-2xl max-w-3xl w-full p-7 shadow-2xl relative">
             <button onClick={() => setPaywallOpen(false)} className="absolute top-5 right-5 text-slate-400 hover:text-white">
               <X className="w-5 h-5" />
             </button>
@@ -1141,7 +1231,7 @@ export default function App() {
             </p>
 
             <div className="grid sm:grid-cols-2 gap-4 mt-6">
-              <div className="card-3d rounded-xl p-5 bg-[#080d1a] border-2 border-sky-400">
+              <div className="rounded-xl p-5 bg-[#080d1a] border-2 border-sky-400">
                 <div className="text-xs font-bold uppercase text-sky-400">Startup Team (Recommended)</div>
                 <div className="text-3xl font-extrabold mt-1">$99 <span className="text-sm font-normal text-slate-400">/ month</span></div>
                 <ul className="mt-4 space-y-2 text-sm text-slate-300">
@@ -1157,7 +1247,7 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="card-3d rounded-xl p-5 bg-[#080d1a] border border-slate-700">
+              <div className="rounded-xl p-5 bg-[#080d1a] border border-slate-700">
                 <div className="text-xs font-bold uppercase text-slate-400">Growth / Recruiting Agency</div>
                 <div className="text-3xl font-extrabold mt-1">$249 <span className="text-sm font-normal text-slate-400">/ month</span></div>
                 <ul className="mt-4 space-y-2 text-sm text-slate-300">

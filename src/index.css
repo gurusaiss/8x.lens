@@ -2,24 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+    background-color: #09090b;
+    color: #fafafa;
+  }
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
 @layer utilities {
-  .bg-grid-pattern {
-    background-size: 40px 40px;
-    background-image:
-      linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+  .font-display {
+    font-family: 'Syne', 'Figtree', sans-serif;
   }
-  .card-3d {
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-    transform-style: preserve-3d;
+  .font-editorial {
+    font-family: 'EB Garamond', Georgia, serif;
   }
-  .card-3d:hover {
-    transform: translateY(-4px) rotateX(1.5deg) rotateY(-1deg);
-    box-shadow: 0 20px 40px -15px rgba(56, 189, 248, 0.2);
-    border-color: rgba(56, 189, 248, 0.45);
+  .surface-panel {
+    background-color: #111114;
+    border: 1px solid #27272a;
   }
-  .glass-panel {
-    background: linear-gradient(180deg, rgba(17, 25, 43, 0.85) 0%, rgba(12, 18, 32, 0.92) 100%);
-    backdrop-filter: blur(16px);
+  .surface-card {
+    background-color: #111114;
+    border: 1px solid #27272a;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .surface-card:hover {
+    border-color: #3f3f46;
+    background-color: #141418;
   }
 }
