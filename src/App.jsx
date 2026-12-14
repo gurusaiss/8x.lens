@@ -415,6 +415,14 @@ export default function App() {
               <Users className="w-3.5 h-3.5" /> Shortlist ({shortlist.length})
             </button>
             <button
+              onClick={() => setScreen('brief')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
+                screen === 'brief' ? 'border-[#ffb01f] bg-[#ffb01f]/10 text-[#ffd465]' : 'border-[#2b251f] bg-[#141210] text-zinc-300 hover:border-[#3f372e]'
+              }`}
+            >
+              Product &amp; GTM
+            </button>
+            <button
               onClick={() => {
                 if (adminToken) {
                   loadAdminWorkspaces(adminToken);
@@ -1212,80 +1220,196 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {/* SCREEN 8: PRODUCT, METRICS, 2-WEEK BUILD & GTM PLAYBOOK */}
+        {screen === 'brief' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2b251f] pb-4">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-widest text-[#ffb01f]">Product Strategy &amp; Economics</div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">8x.lens — Product, Metrics &amp; Path to $10K MRR</h2>
+              </div>
+              <button
+                onClick={() => openUpgrade(false)}
+                className="px-4 py-2 rounded-lg text-sm font-bold bg-[#ffb01f] hover:bg-[#ffd465] text-[#0b0b0c] transition"
+              >
+                View Live Paywall &amp; Pricing
+              </button>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-6 roast-card rounded-2xl p-6 space-y-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#ffd465]">1. Clear Path to Money &amp; Unit Economics</div>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="bg-[#0b0b0c]/75 border border-[#ffb01f]/15 rounded-xl p-3">
+                    <div className="text-xs text-zinc-400">Free Hook</div>
+                    <div className="text-lg font-bold text-white mt-0.5">3 Checks</div>
+                    <div className="text-[11px] text-zinc-500">Zero signup</div>
+                  </div>
+                  <div className="bg-[#0b0b0c]/75 border border-[#ffb01f]/35 rounded-xl p-3">
+                    <div className="text-xs text-[#ffd465]">Team Plan</div>
+                    <div className="text-lg font-bold text-[#ffb01f] mt-0.5">$99/mo</div>
+                    <div className="text-[11px] text-zinc-400">50 checks + Qs</div>
+                  </div>
+                  <div className="bg-[#0b0b0c]/75 border border-[#ffb01f]/15 rounded-xl p-3">
+                    <div className="text-xs text-zinc-400">Agency Plan</div>
+                    <div className="text-lg font-bold text-white mt-0.5">$249/mo</div>
+                    <div className="text-[11px] text-zinc-500">250 checks + seats</div>
+                  </div>
+                </div>
+                <p className="text-sm text-zinc-200 leading-relaxed">
+                  <b className="text-white">Why startups pay:</b> A single wasted senior engineering interview costs $150–$300 in engineer time. Saving 2 interviews/month makes the $99/mo Team plan 3x ROI-positive on day one.
+                </p>
+                <div className="bg-[#0b0b0c]/80 border border-[#2b251f] rounded-xl p-3.5 text-xs font-mono text-zinc-300">
+                  Month-1/2 Model: 1,000 free teams × 10% conversion = <span className="text-[#3ac530] font-bold">100 paying teams × $99/mo = $9,900 MRR</span> (~$118.8K ARR)
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 surface-panel rounded-2xl p-6 space-y-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#00a5ef]">2. North Star Metric &amp; Month-1 Funnel</div>
+                <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-xl p-4">
+                  <div className="text-xs text-zinc-400">North Star Metric</div>
+                  <div className="text-lg font-bold text-white mt-0.5">Verified Repo Reports Reviewed or Shared / Week</div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <div className="text-[11px] text-zinc-500">Repo Checks</div>
+                    <div className="text-base font-bold tabular-nums text-white mt-0.5">1,000+</div>
+                  </div>
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <div className="text-[11px] text-zinc-500">Card Shares</div>
+                    <div className="text-base font-bold tabular-nums text-white mt-0.5">350+</div>
+                  </div>
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <div className="text-[11px] text-zinc-500">Free → Paid</div>
+                    <div className="text-base font-bold tabular-nums text-[#3ac530] mt-0.5">10%</div>
+                  </div>
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <div className="text-[11px] text-zinc-500">Month-1 MRR</div>
+                    <div className="text-base font-bold tabular-nums text-[#ffb01f] mt-0.5">$3K–$5K</div>
+                  </div>
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Funnel tracked: Landing → Repo Submitted (&lt;30s) → Questions/Card Viewed → 4th-Check Paywall Hit → Paid Team Conversion.
+                </p>
+              </div>
+
+              <div className="lg:col-span-6 surface-panel rounded-2xl p-6 space-y-3">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#3ac530]">3. First 2-Week Build Scope</div>
+                <div className="space-y-2 text-xs text-zinc-300">
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <b className="text-white">Week 1 (Core Signal):</b> GitHub REST analyzer (exact commits, timestamp cadence, test/CI scan) + deterministic ownership score + 3 file-specific interview questions.
+                  </div>
+                  <div className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <b className="text-white">Week 2 (Distribution &amp; Revenue):</b> 8x.careers Verified Builder Card + Founder Shortlist &amp; CSV export + 3-check paywall + Stripe/Admin entitlement.
+                  </div>
+                  <div className="bg-[#0b0b0c] border border-[#fb2c36]/30 rounded-lg p-3 text-zinc-400">
+                    <b className="text-[#fb2c36]">Deliberately Left Out:</b> Heavy ATS integrations (Greenhouse/Lever webhooks), full org multi-repo crawling, and live video interview rooms.
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 surface-panel rounded-2xl p-6 space-y-3">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#ffb01f]">4. First 100 Paying Users Playbook</div>
+                <ul className="space-y-2 text-xs text-zinc-300 leading-relaxed">
+                  <li className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <b className="text-white">1. Built-in Candidate Viral Loop:</b> Builders embed 8x.careers Verified Cards in cold emails &amp; applications; founders click through to inspect and hit the 3-check paywall.
+                  </li>
+                  <li className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <b className="text-white">2. Direct Seed/Series-A Founder Outbound:</b> Run 8x.lens on 50 active YC/Work-at-a-Startup hiring founders&apos; open take-home repos and send them a 1-click shortlist link.
+                  </li>
+                  <li className="bg-[#0b0b0c] border border-[#2b251f] rounded-lg p-3">
+                    <b className="text-white">3. 8x.careers Portfolio Distribution:</b> Native &ldquo;Verify with 8x.lens&rdquo; badge inside 8x.careers candidate portfolios converts existing hiring traffic at near-zero CAC.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* SCREEN 4: PAYWALL MODAL */}
       {paywallOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="surface-panel border border-sky-400/50 rounded-2xl max-w-3xl w-full p-7 shadow-2xl relative">
-            <button onClick={() => setPaywallOpen(false)} className="absolute top-5 right-5 text-slate-400 hover:text-white">
+          <div className="roast-card rounded-[24px] max-w-3xl w-full p-7 shadow-2xl relative">
+            <button onClick={() => setPaywallOpen(false)} className="absolute top-5 right-5 text-zinc-400 hover:text-white">
               <X className="w-5 h-5" />
             </button>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-[#ffb01f]/15 text-[#ffd465] border border-[#ffb01f]/30">
               <Lock className="w-3.5 h-3.5" />
               {paywallFromLimit ? '4TH REPO CHECK — FREE LIMIT REACHED' : 'UPGRADE YOUR HIRING WORKFLOW'}
             </span>
-            <h2 className="text-2xl font-extrabold mt-3">Unlock Startup Team Verification</h2>
-            <p className="text-sm text-slate-400 mt-1">
-              One senior engineer hour costs $80–$150. Saving just 2 hours/month makes <b className="text-slate-200">8x.lens</b> 3x ROI-positive immediately.
+            <h2 className="font-display text-2xl font-bold text-white mt-3">Unlock Startup Team Verification</h2>
+            <p className="text-sm text-zinc-300 mt-1">
+              One senior engineer hour costs $80–$150. Saving just 2 hours/month makes <b className="text-[#ffd465]">8x.lens</b> 3x ROI-positive immediately.
             </p>
 
-            <div className="grid sm:grid-cols-2 gap-4 mt-6">
-              <div className="rounded-xl p-5 bg-[#080d1a] border-2 border-sky-400">
-                <div className="text-xs font-bold uppercase text-sky-400">Startup Team (Recommended)</div>
-                <div className="text-3xl font-extrabold mt-1">$99 <span className="text-sm font-normal text-slate-400">/ month</span></div>
-                <ul className="mt-4 space-y-2 text-sm text-slate-300">
+            <div className="grid sm:grid-cols-2 gap-4 mt-5">
+              <div className="rounded-xl p-5 bg-[#0b0b0c] border-2 border-[#ffb01f]">
+                <div className="text-xs font-mono uppercase text-[#ffb01f]">Startup Team (Recommended)</div>
+                <div className="text-3xl font-bold tabular-nums text-white mt-1">$99 <span className="text-sm font-normal text-zinc-400">/ month</span></div>
+                <ul className="mt-4 space-y-2 text-sm text-zinc-300">
                   <li>✓ 50 repo &amp; take-home checks/month</li>
                   <li>✓ 3 custom BS-Detector interview Qs</li>
                   <li>✓ Side-by-side Shortlist &amp; CSV export</li>
                 </ul>
                 <button
                   onClick={() => handleCheckout('team')}
-                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white"
+                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-[#ffb01f] hover:bg-[#ffd465] text-[#0b0b0c] transition"
                 >
                   Start Team Plan ($99/mo)
                 </button>
               </div>
 
-              <div className="rounded-xl p-5 bg-[#080d1a] border border-slate-700">
-                <div className="text-xs font-bold uppercase text-slate-400">Growth / Recruiting Agency</div>
-                <div className="text-3xl font-extrabold mt-1">$249 <span className="text-sm font-normal text-slate-400">/ month</span></div>
-                <ul className="mt-4 space-y-2 text-sm text-slate-300">
+              <div className="rounded-xl p-5 bg-[#0b0b0c] border border-[#2b251f]">
+                <div className="text-xs font-mono uppercase text-zinc-400">Growth / Recruiting Agency</div>
+                <div className="text-3xl font-bold tabular-nums text-white mt-1">$249 <span className="text-sm font-normal text-zinc-400">/ month</span></div>
+                <ul className="mt-4 space-y-2 text-sm text-zinc-300">
                   <li>✓ 250 candidate checks/month</li>
                   <li>✓ Branded check links (8xlens.dev/you)</li>
                   <li>✓ Multi-seat team workspace</li>
                 </ul>
                 <button
                   onClick={() => handleCheckout('agency')}
-                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-white"
+                  className="mt-5 w-full py-2.5 rounded-xl font-bold bg-zinc-800 hover:bg-zinc-700 text-white transition"
                 >
                   Start Agency Plan ($249/mo)
                 </button>
               </div>
+            </div>
+
+            <div className="mt-4 bg-[#0b0b0c]/80 border border-[#2b251f] rounded-xl px-4 py-2.5 text-xs font-mono text-zinc-400 flex flex-wrap justify-between gap-2">
+              <span>Unit Model: 1,000 free teams × 10% conv = 100 teams</span>
+              <span className="text-[#3ac530] font-semibold">Target: $9,900 MRR</span>
             </div>
           </div>
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-bold text-sm shadow-xl">
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-[#3ac530] text-[#0b0b0c] font-bold text-sm shadow-xl">
           {toast}
         </div>
       )}
 
-      <footer className="max-w-6xl mx-auto px-5 py-6 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-        <span>8x.lens • Verified Engineering Signal</span>
-        <button
-          onClick={() => {
-            localStorage.removeItem('8xlens_ws_id');
-            setUsage({ checksUsed: 0, plan: 'free', limit: 3 });
-            setScreen('landing');
-            showToast('Demo session reset (0 / 3 free checks)');
-          }}
-          className="hover:text-slate-300 underline"
-        >
-          Reset Demo Session
-        </button>
+      <footer className="w-full px-4 sm:px-8 lg:px-10 py-6 border-t border-[#2b251f] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+        <span>8x.lens • Verified Engineering Signal for 8x.careers</span>
+        <div className="flex items-center gap-4">
+          <button onClick={() => setScreen('brief')} className="hover:text-[#ffd465] underline">
+            Product &amp; Revenue Model
+          </button>
+          <button
+            onClick={() => {
+              localStorage.removeItem('8xlens_ws_id');
+              setUsage({ checksUsed: 0, plan: 'free', limit: 3 });
+              setScreen('landing');
+              showToast('Demo session reset (0 / 3 free checks)');
+            }}
+            className="hover:text-zinc-300 underline"
+          >
+            Reset Demo Session
+          </button>
+        </div>
       </footer>
     </div>
   );
