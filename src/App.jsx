@@ -612,6 +612,15 @@ export default function App() {
 
               <div className="flex items-center gap-2 flex-wrap">
                 <button
+                  onClick={() => {
+                    setRepoInput('');
+                    setScreen('landing');
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-300"
+                >
+                  Verify Another Repo
+                </button>
+                <button
                   onClick={exportCandidateDossier}
                   className="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-200 flex items-center gap-1.5"
                 >
